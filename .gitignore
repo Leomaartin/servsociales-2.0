@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.next/
+out/
+build/
+
+# Secretos y Entornos (ISO 27001 A.8.9 y A.8.24)
+.env
+.env*.local
+*.env
+
+# Almacenes temporales y archivos de caché local
+lib/.stores-cache.json
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

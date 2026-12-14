@@ -1,0 +1,16 @@
+Dockerfile
+.dockerignore
+node_modules
+.next
+.git
+.gitignore
+.env
+.env*.local
+.stores-cache.json
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+README.md
+.agents
+.gemini

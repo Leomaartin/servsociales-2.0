@@ -1,0 +1,100 @@
+// use prisma-8
+// Contract inferred from the live database schema. Edit as needed, then run `prisma contract emit`.
+
+model Usuario {
+  id           Int      @id(map: "Usuario_pkey") @default(autoincrement())
+  foto         String?
+  gmail        String?
+  googleId     String?  @unique(map: "Usuario_googleId_key")
+  nombre       String
+  createdAt    DateTime @default(now())
+  direccion    String?
+  dni          String?  @unique(map: "Usuario_dni_key")
+  latRetiro    Float?
+  lngRetiro    Float?
+  nroUsuario   String?
+  passwordHash String?
+  rol          String   @default("comun")
+  telefono     String?
+  updatedAt    DateTime @default(now())
+  ordens       Orden[]
+}
+
+model Transporte {
+  id                Int               @id(map: "Transporte_pkey") @default(autoincrement())
+  lugaresDisp       Int
+  tipo              String
+  viajeDiarios      ViajeDiario[]
+  viajesRecurrentes ViajeRecurrente[]
+}
+
+model ViajeRecurrente {
+  id           Int        @id(map: "ViajeRecurrente_pkey") @default(autoincrement())
+  transporteId Int
+  partida      String
+  destino      String
+  horaSalida   String
+  horaVuelta   String
+  diasSemana   String
+  activo       Boolean    @default(true)
+  partidaLat   Float?
+  partidaLng   Float?
+  destinoLat   Float?
+  destinoLng   Float?
+  createdAt    DateTime   @default(now())
+  transporte   Transporte @relation(fields: [transporteId], references: [id], map: "ViajeRecurrente_transporteId_fkey")
+
+  @@index([transporteId], name: "ViajeRecurrente_transporteId_idx")
+}
+
+model ViajeDiario {
+  id           Int        @id(map: "ViajeDiario_pkey") @default(autoincrement())
+  destino      String
+  horaSalida   String
+  horaVuelta   String
+  partida      String
+  transporteId Int
+  destinoLat   Float?
+  destinoLng   Float?
+  partidaLat   Float?
+  partidaLng   Float?
+  ordens       Orden[]
+  transporte   Transporte @relation(fields: [transporteId], references: [id], map: "ViajeDiario_transporteId_fkey")
+
+  @@index([transporteId], name: "ViajeDiario_transporteId_idx")
+}
+
+model Orden {
+  id            Int          @id(map: "Orden_pkey") @default(autoincrement())
+  destino       String
+  dni           String
+  horaSalida    String
+  imagenes      String
+  motivo        String
+  partida       String
+  telefono      String
+  viajeDiarioId Int?
+  estado        String       @default("PENDIENTE")
+  nombre        String       @default("")
+  fecha         String       @default("")
+  usuarioId     Int?
+  usuario       Usuario?     @relation(fields: [usuarioId], references: [id], map: "Orden_usuarioId_fkey")
+  viajeDiario   ViajeDiario? @relation(fields: [viajeDiarioId], references: [id], map: "Orden_viajeDiarioId_fkey")
+
+  @@index([usuarioId], name: "Orden_usuarioId_idx")
+  @@index([viajeDiarioId], name: "Orden_viajeDiarioId_idx")
+}
+
+model ViajeRealizado {
+  id               Int      @id(map: "ViajeRealizado_pkey") @default(autoincrement())
+  createdAt        DateTime @default(now())
+  destino          String
+  fechaRealizacion String
+  horaSalida       String
+  horaVuelta       String
+  partida          String
+  pasajerosJson    String
+  totalPasajeros   Int
+  transporteTipo   String
+  viajeDiarioId    Int?
+}

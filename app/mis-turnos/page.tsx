@@ -1,0 +1,1456 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
+import MapaGoogle from "../../components/mapa-google";
+import { formatearPuntoPartida } from "../../lib/geo-utils";
+import type {
+  OrdenItem,
+  TransporteItem,
+  UsuarioItem,
+  ViajeDiarioItem,
+} from "../../lib/store";
+
+function esTurnoPasado(orden: OrdenItem, viajeAsociado?: ViajeDiarioItem): boolean {
+  if (orden.estado === "PASADO") return true;
+
+  const hoy = new Date();
+  const yyyy = hoy.getFullYear();
+  const mm = String(hoy.getMonth() + 1).padStart(2, "0");
+  const dd = String(hoy.getDate()).padStart(2, "0");
+  const fechaHoy = `${yyyy}-${mm}-${dd}`;
+
+  // Priorizar fecha de la orden, o del viaje diario si la orden no tiene
+  const fechaEfectiva = orden.fecha || viajeAsociado?.fecha || fechaHoy;
+
+  // Si la fecha es de días anteriores, ya pasó
+  if (fechaEfectiva < fechaHoy) {
+    return true;
+  }
+
+  // Si es para hoy, comparar minutos con la hora de salida
+  if (fechaEfectiva === fechaHoy) {
+    // Tomar horaSalida de la orden o del viaje diario asociado
+    const horaRaw = (orden.horaSalida || viajeAsociado?.horaSalida || "").trim();
+    if (horaRaw) {
+      // Soporta formato "08:30", "8:30", "08:30 hs", etc.
+      const match = horaRaw.match(/(\d{1,2}):(\d{2})/);
+      if (match) {
+        const h = parseInt(match[1], 10);
+        const m = parseInt(match[2], 10);
+        if (!Number.isNaN(h) && !Number.isNaN(m)) {
+          const minutosSalida = h * 60 + m;
+          const minutosActuales = hoy.getHours() * 60 + hoy.getMinutes();
+          // Si el horario ya llegó o pasó (ej: eran las 13:00 y ya son las 13:01)
+          if (minutosActuales >= minutosSalida) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+
+  return false;
+}
+
+export default function MisTurnosPage() {
+  const [usuario, setUsuario] = useState<UsuarioItem | null>(null);
+  const [transportes, setTransportes] = useState<TransporteItem[]>([]);
+  const [viajesDiarios, setViajesDiarios] = useState<ViajeDiarioItem[]>([]);
+  const [ordenes, setOrdenes] = useState<OrdenItem[]>([]);
+  const [cargando, setCargando] = useState(true);
+  const [horaActualTicker, setHoraActualTicker] = useState<number>(Date.now());
+
+  // Actualizar automáticamente cada 30 segundos para que si pasa el horario, el viaje pase a "YA PASÓ" sin recargar
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setHoraActualTicker(Date.now());
+    }, 30000);
+    return () => clearInterval(timer);
+  }, []);
+  const [solapaActiva, setSolapaActiva] = useState<
+    "CONFIRMADOS" | "PENDIENTES" | "RECHAZADOS" | "PASADOS"
+  >("CONFIRMADOS");
+  const [viajeMapaModal, setViajeMapaModal] = useState<ViajeDiarioItem | null>(
+    null
+  );
+  const [permisoNotif, setPermisoNotif] = useState<string>("default");
+  const [descartadosRechazados, setDescartadosRechazados] = useState<number[]>([]);
+  const notificadosRef = React.useRef<Set<number>>(new Set());
+  const inicializadoSolapa = React.useRef(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("cez_turnos_rechazados_descartados");
+      if (raw) setDescartadosRechazados(JSON.parse(raw));
+    } catch { }
+  }, []);
+
+  function descartarTurnoRechazado(id: number) {
+    setDescartadosRechazados((prev) => {
+      const next = prev.includes(id) ? prev : [...prev, id];
+      try {
+        localStorage.setItem("cez_turnos_rechazados_descartados", JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+  }
+
+  function diasDesdeFecha(fechaStr?: string): number {
+    if (!fechaStr) return 0;
+    try {
+      const [y, m, d] = fechaStr.split("-").map(Number);
+      if (!y || !m || !d) return 0;
+      const f = new Date(y, m - 1, d);
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      const diffMs = hoy.getTime() - f.getTime();
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    } catch {
+      return 0;
+    }
+  }
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setPermisoNotif(Notification.permission);
+    }
+  }, []);
+
+  async function solicitarPermisoNotificacion() {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      try {
+        const perm = await Notification.requestPermission();
+        setPermisoNotif(perm);
+      } catch (err) {
+        console.error("Error al solicitar permiso de notificación:", err);
+      }
+    }
+  }
+
+  async function cargarDatos() {
+    setCargando(true);
+    try {
+      const [authRes, viajesRes, turnosRes] = await Promise.all([
+        fetch("/api/auth/me"),
+        fetch("/api/viajes"),
+        fetch("/api/mis-turnos"),
+      ]);
+
+      if (authRes.ok) {
+        const authData = await authRes.json();
+        if (authData?.authenticated && authData?.user) {
+          setUsuario(authData.user);
+        } else {
+          setUsuario(null);
+        }
+      } else {
+        setUsuario(null);
+      }
+
+      if (viajesRes.ok) {
+        const data = await viajesRes.json();
+        setTransportes(data.transportes || []);
+        setViajesDiarios(data.viajesDiarios || []);
+      }
+
+      if (turnosRes.ok) {
+        const turnosData = await turnosRes.json();
+        setOrdenes(turnosData.ordenes || []);
+      } else {
+        setOrdenes([]);
+      }
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  useEffect(() => {
+    cargarDatos();
+  }, []);
+
+  function iniciarLoginGoogle() {
+    window.location.href = "/api/auth/google?from=/mis-turnos";
+  }
+
+  function obtenerViaje(viajeId: number | null) {
+    if (!viajeId) return undefined;
+    return viajesDiarios.find((v) => v.id === viajeId);
+  }
+
+  function obtenerTransporte(transporteId: number | undefined) {
+    if (!transporteId) return undefined;
+    return transportes.find((t) => t.id === transporteId);
+  }
+
+  // Filtrar estrictamente las órdenes asociadas al Gmail del usuario autenticado
+  const userGmail = (usuario?.gmail || (usuario as any)?.email || "").trim().toLowerCase();
+  const misOrdenes = ordenes.filter((o) => {
+    if (!userGmail && !usuario?.id) return true;
+    const oGmail = (o.gmail || "").trim().toLowerCase();
+    const matchEmail = Boolean(userGmail && oGmail && oGmail === userGmail);
+    const matchId = Boolean(usuario?.id && o.usuarioId === usuario.id);
+    return matchEmail || matchId || (!oGmail && !o.usuarioId);
+  });
+
+  const turnosPasados = misOrdenes
+    .filter((o) => esTurnoPasado(o, obtenerViaje(o.viajeDiarioId)) && o.estado !== "RECHAZADA")
+    .sort((a, b) => (b.fecha || "").localeCompare(a.fecha || "") || (b.horaSalida || "").localeCompare(a.horaSalida || ""));
+
+  const turnosConfirmados = misOrdenes.filter(
+    (o) => !esTurnoPasado(o, obtenerViaje(o.viajeDiarioId)) && o.estado === "ACEPTADA"
+  );
+  const turnosPendientes = misOrdenes.filter(
+    (o) => !esTurnoPasado(o, obtenerViaje(o.viajeDiarioId)) && o.estado === "PENDIENTE"
+  );
+  const turnosRechazados = misOrdenes.filter((o) => {
+    if (o.estado !== "RECHAZADA") return false;
+    // Ocultar si el usuario lo descartó voluntariamente
+    if (descartadosRechazados.includes(o.id)) return false;
+    // Ocultar automáticamente si pasaron más de 15 días
+    if (diasDesdeFecha(o.fecha) > 15) return false;
+    return true;
+  });
+
+  // Auto-seleccionar solapa con contenido relevante al cargar
+  useEffect(() => {
+    if (!cargando && !inicializadoSolapa.current) {
+      inicializadoSolapa.current = true;
+      if (turnosConfirmados.length > 0) {
+        setSolapaActiva("CONFIRMADOS");
+      } else if (turnosPendientes.length > 0) {
+        setSolapaActiva("PENDIENTES");
+      } else if (turnosRechazados.length > 0) {
+        setSolapaActiva("RECHAZADOS");
+      } else if (turnosPasados.length > 0) {
+        setSolapaActiva("PASADOS");
+      }
+    }
+  }, [cargando, turnosConfirmados.length, turnosPendientes.length, turnosRechazados.length, turnosPasados.length]);
+
+  const listaVisible =
+    solapaActiva === "CONFIRMADOS"
+      ? turnosConfirmados
+      : solapaActiva === "PENDIENTES"
+        ? turnosPendientes
+        : solapaActiva === "RECHAZADOS"
+          ? turnosRechazados
+          : turnosPasados;
+
+  return (
+    <main
+      style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 18px 54px" }}
+    >
+      {/* MODAL DE MAPA DE RUTA PROYECTADA */}
+      {viajeMapaModal && (
+        <div
+          className="modal-backdrop"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 2000,
+            background: "rgba(15, 23, 42, 0.65)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 18,
+          }}
+        >
+          <div
+            className="modal-content"
+            style={{
+              width: "100%",
+              maxWidth: 740,
+              background: "#ffffff",
+              borderRadius: 20,
+              border: "2px solid #76a035",
+              padding: 22,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 19, color: "#184e2c" }}>
+                  Ruta Proyectada de tu Turno
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: 14, color: "#527961" }}>
+                  <strong>Salida:</strong> {viajeMapaModal.partida} →{" "}
+                  <strong>Destino:</strong> {viajeMapaModal.destino} (
+                  {viajeMapaModal.horaSalida} hs)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViajeMapaModal(null)}
+                className="btn-close-red"
+                aria-label="Cerrar ventana"
+                title="Cerrar"
+              >
+                ✕
+              </button>
+            </div>
+
+            <MapaGoogle
+              partida={viajeMapaModal.partida}
+              destino={viajeMapaModal.destino}
+              horaSalida={viajeMapaModal.horaSalida}
+              altura={390}
+              partidaCoord={
+                viajeMapaModal.partidaLat && viajeMapaModal.partidaLng
+                  ? { lat: viajeMapaModal.partidaLat, lng: viajeMapaModal.partidaLng }
+                  : undefined
+              }
+              destinoCoord={
+                viajeMapaModal.destinoLat && viajeMapaModal.destinoLng
+                  ? { lat: viajeMapaModal.destinoLat, lng: viajeMapaModal.destinoLng }
+                  : undefined
+              }
+            />
+          </div>
+        </div>
+      )}
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 14,
+          marginBottom: 26,
+        }}
+      >
+        <div>
+          <span
+            style={{
+              display: "inline-block",
+              padding: "4px 12px",
+              borderRadius: 999,
+              background: "#e8f3ec",
+              color: "#184e2c",
+              fontSize: 12,
+              fontWeight: 700,
+              marginBottom: 6,
+            }}
+          >
+            SEGUIMIENTO DE TRASLADOS — ZÁRATE
+          </span>
+          <h1
+            style={{
+              margin: 0,
+              fontSize: 28,
+              fontWeight: 800,
+              color: "#184e2c",
+            }}
+          >
+            Mis Turnos de Viaje
+          </h1>
+        </div>
+
+        <Link
+          href="/viajes"
+          style={{
+            padding: "11px 18px",
+            borderRadius: 12,
+            background: "#184e2c",
+            color: "#d4e137",
+            textDecoration: "none",
+            fontWeight: 800,
+            fontSize: 14,
+          }}
+        >
+          + Solicitar Nuevo Viaje
+        </Link>
+      </div>
+
+      {cargando ? (
+        <div
+          style={{
+            padding: 36,
+            textAlign: "center",
+            background: "#ffffff",
+            borderRadius: 18,
+            border: "1px solid #dce8df",
+          }}
+        >
+          Verificando sesión de Google y cargando tus turnos...
+        </div>
+      ) : !usuario ? (
+        <section
+          className="anim-card"
+          style={{
+            maxWidth: 520,
+            margin: "24px auto",
+            background: "#ffffff",
+            borderRadius: 20,
+            border: "2px solid #76a035",
+            padding: "32px 26px",
+            textAlign: "center",
+            boxShadow: "0 12px 30px rgba(24, 78, 44, 0.08)",
+          }}
+        >
+          <img
+            src="/logo.jpg"
+            alt="Logo Cooperativa Eléctrica de Zárate"
+            width={72}
+            height={72}
+            style={{
+              borderRadius: "50%",
+              border: "2px solid #d4e137",
+              marginBottom: 14,
+            }}
+          />
+          <h2 style={{ margin: "0 0 8px", fontSize: 22, color: "#184e2c" }}>
+            Ingresá con tu cuenta de Google
+          </h2>
+          <p
+            style={{
+              margin: "0 0 22px",
+              fontSize: 14,
+              color: "#527961",
+              lineHeight: 1.5,
+            }}
+          >
+            Iniciá sesión con Google OAuth 2.0 para ver tus turnos{" "}
+            <strong>pendientes a confirmación</strong>, los{" "}
+            <strong>confirmados</strong> y <strong>los que ya pasaron</strong>.
+          </p>
+
+          <button
+            type="button"
+            onClick={iniciarLoginGoogle}
+            style={{
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              padding: "14px 20px",
+              borderRadius: 12,
+              border: "1.5px solid #cbd5e1",
+              background: "#ffffff",
+              color: "#1e293b",
+              fontWeight: 800,
+              fontSize: 15,
+              cursor: "pointer",
+              boxShadow: "0 4px 14px rgba(0,0,0,0.08)",
+            }}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <path
+                fill="#4285F4"
+                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+              />
+              <path
+                fill="#34A853"
+                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+              />
+              <path
+                fill="#FBBC05"
+                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+              />
+              <path
+                fill="#EA4335"
+                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+              />
+            </svg>
+            Continuar con Google
+          </button>
+        </section>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          {/* Tarjeta del usuario logueado con Google */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 18,
+              border: "1px solid #dce8df",
+              padding: "16px 20px",
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "space-between",
+              alignItems: "center",
+              gap: 12,
+              boxShadow: "0 6px 18px rgba(24, 78, 44, 0.04)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              {usuario.foto ? (
+                <img
+                  src={usuario.foto}
+                  alt={usuario.nombre}
+                  width={44}
+                  height={44}
+                  style={{
+                    borderRadius: "50%",
+                    objectFit: "cover",
+                    border: "2px solid #76a035",
+                  }}
+                />
+              ) : (
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: "50%",
+                    background: "#184e2c",
+                    color: "#d4e137",
+                    fontWeight: 800,
+                    fontSize: 18,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  {usuario.nombre.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div>
+                <strong
+                  style={{ display: "block", fontSize: 16, color: "#184e2c" }}
+                >
+                  {usuario.nombre}
+                </strong>
+                <span style={{ fontSize: 13, color: "#527961" }}>
+                  Cuenta de Google vinculada: <strong>{usuario.gmail}</strong>
+                </span>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <span
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#dcfce7",
+                  color: "#166534",
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                ✅ Confirmados: {turnosConfirmados.length}
+              </span>
+              <span
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#fef9c3",
+                  color: "#854d0e",
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                ⏳ En evaluación: {turnosPendientes.length}
+              </span>
+              <span
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#fee2e2",
+                  color: "#991b1b",
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                ❌ No confirmados: {turnosRechazados.length}
+              </span>
+              <span
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 999,
+                  background: "#e2e8f0",
+                  color: "#334155",
+                  fontSize: 12,
+                  fontWeight: 800,
+                }}
+              >
+                🕓 Ya pasaron: {turnosPasados.length}
+              </span>
+            </div>
+          </div>
+
+          {/* BANNER DE NOTIFICACIÓN DE NAVEGADOR (OPT-IN) */}
+          {typeof window !== "undefined" &&
+            "Notification" in window &&
+            permisoNotif !== "granted" && (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1.5px solid #86efac",
+                  borderRadius: 14,
+                  padding: "12px 18px",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ fontSize: 20 }}>🔔</span>
+                  <span style={{ fontSize: 13, color: "#166534", fontWeight: 600 }}>
+                    Activá las notificaciones para enterarte al instante cuando la administración apruebe o responda tu turno.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={solicitarPermisoNotificacion}
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: 8,
+                    background: "#184e2c",
+                    color: "#d4e137",
+                    border: "none",
+                    fontWeight: 800,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  Activar Notificaciones
+                </button>
+              </div>
+            )}
+
+          {/* BANNER NOTIFICACIÓN DE TURNO CONFIRMADO / ACEPTADO */}
+          {turnosConfirmados.length > 0 && (
+            <div
+              style={{
+                background: "#f0fdf4",
+                border: "2px solid #22c55e",
+                borderRadius: 16,
+                padding: "18px 20px",
+                boxShadow: "0 6px 20px rgba(34, 197, 94, 0.12)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                <span style={{ fontSize: 28, lineHeight: 1 }}>✅</span>
+                <div style={{ flex: 1 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <strong
+                      style={{
+                        fontSize: 16,
+                        color: "#166534",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
+                      ¡Turno Confirmado por Servicios Sociales!
+                    </strong>
+                    <span
+                      style={{
+                        padding: "3px 10px",
+                        borderRadius: 999,
+                        background: "#bbf7d0",
+                        color: "#14532d",
+                        fontSize: 11,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {turnosConfirmados.length === 1
+                        ? "1 Viaje listo"
+                        : `${turnosConfirmados.length} Viajes listos`}
+                    </span>
+                  </div>
+                  <p
+                    style={{
+                      margin: "0 0 10px",
+                      fontSize: 14,
+                      color: "#14532d",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Estimado/a <strong>{usuario.nombre}</strong>: Le informamos
+                    que su solicitud para trasladarse hacia{" "}
+                    <strong>{turnosConfirmados[0].destino}</strong> el día{" "}
+                    <strong>{turnosConfirmados[0].fecha || "Hoy"}</strong> a las{" "}
+                    <strong>{turnosConfirmados[0].horaSalida} hs</strong> ha sido{" "}
+                    <strong>aceptada formalmente</strong> por la Cooperativa de
+                    Electricidad y Servicios Sociales de Zárate.
+                  </p>
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #bbf7d0",
+                      borderRadius: 12,
+                      padding: "12px 14px",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: 16,
+                      fontSize: 13,
+                      color: "#1e293b",
+                    }}
+                  >
+                    <div>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#166534",
+                          display: "block",
+                        }}
+                      >
+                        PUNTO DE ENCUENTRO Y SALIDA
+                      </span>
+                      <strong>{turnosConfirmados[0].partida}</strong>
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#166534",
+                          display: "block",
+                        }}
+                      >
+                        HORARIO RECOMENDADO
+                      </span>
+                      <span>
+                        Presentarse <strong>10 minutos antes</strong> con DNI
+                        físico. Tolerancia de espera: <strong>10 minutos</strong>.
+                      </span>
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#166534",
+                          display: "block",
+                        }}
+                      >
+                        RESERVAS
+                      </span>
+                      <span>
+                        {turnosConfirmados[0].acompanante
+                          ? "Titular + Acompañante asignado"
+                          : "1 Asiento reservado"}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* BANNER NOTIFICACIÓN DE TURNO RECHAZADO CON EXPLICACIÓN Y MOTIVO */}
+          {turnosRechazados.length > 0 && (
+            <div
+              style={{
+                background: "#fef2f2",
+                border: "2px solid #ef4444",
+                borderRadius: 16,
+                padding: "18px 20px",
+                boxShadow: "0 6px 20px rgba(239, 68, 68, 0.12)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 14 }}>
+                <span style={{ fontSize: 28, lineHeight: 1 }}>⚠️</span>
+                <div style={{ flex: 1 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      gap: 8,
+                      marginBottom: 6,
+                    }}
+                  >
+                    <strong
+                      style={{
+                        fontSize: 16,
+                        color: "#991b1b",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
+                      Notificación de Servicios Sociales: Turno No Asignado
+                    </strong>
+                    <span
+                      style={{
+                        padding: "3px 10px",
+                        borderRadius: 999,
+                        background: "#fecaca",
+                        color: "#7f1d1d",
+                        fontSize: 11,
+                        fontWeight: 800,
+                      }}
+                    >
+                      {turnosRechazados.length === 1
+                        ? "1 Solicitud observada"
+                        : `${turnosRechazados.length} Solicitudes`}
+                    </span>
+                  </div>
+                  <p
+                    style={{
+                      margin: "0 0 10px",
+                      fontSize: 14,
+                      color: "#7f1d1d",
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    Estimado/a <strong>{usuario.nombre}</strong>: Le comunicamos
+                    que su solicitud de traslado con destino a{" "}
+                    <strong>{turnosRechazados[0].destino}</strong> programada para el{" "}
+                    <strong>{turnosRechazados[0].fecha || "Hoy"}</strong> ({turnosRechazados[0].horaSalida} hs)
+                    no ha podido ser confirmada en esta oportunidad debido al
+                    siguiente motivo administrativo:
+                  </p>
+
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1.5px solid #fca5a5",
+                      borderRadius: 12,
+                      padding: "12px 16px",
+                      marginBottom: 12,
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 800,
+                        color: "#991b1b",
+                        display: "block",
+                        marginBottom: 4,
+                      }}
+                    >
+                      MOTIVO INFORMADO POR LA ADMINISTRACIÓN:
+                    </span>
+                    <strong style={{ fontSize: 14, color: "#1e293b" }}>
+                      "{turnosRechazados[0].motivoRechazo ||
+                        "Capacidad de asientos de la unidad completada o reprogramación operativa de la guardia médica."}"
+                    </strong>
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      gap: 12,
+                    }}
+                  >
+                    <p style={{ margin: 0, fontSize: 13, color: "#7f1d1d" }}>
+                      Lamentamos los inconvenientes. Para coordinar una nueva fecha u horario, lo invitamos a gestionar un nuevo traslado:
+                    </p>
+                    <Link
+                      href="/viajes"
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 8,
+                        background: "#dc2626",
+                        color: "#ffffff",
+                        fontWeight: 800,
+                        fontSize: 12,
+                        textDecoration: "none",
+                      }}
+                    >
+                      Solicitar Nueva Fecha →
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Solapas de navegación de Mis Turnos */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
+            }}
+          >
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setSolapaActiva("CONFIRMADOS")}
+              style={{
+                padding: "14px 16px",
+                borderRadius: 14,
+                border:
+                  solapaActiva === "CONFIRMADOS"
+                    ? "2px solid #1e7e45"
+                    : "1px solid #dce8df",
+                background:
+                  solapaActiva === "CONFIRMADOS" ? "#f0fdf4" : "#ffffff",
+                color: "#184e2c",
+                fontWeight: 800,
+                fontSize: 14,
+                cursor: "pointer",
+                textAlign: "left",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>✅ Confirmados</span>
+              <span
+                style={{
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  background: "#bbf7d0",
+                  color: "#166534",
+                  fontSize: 13,
+                }}
+              >
+                {turnosConfirmados.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setSolapaActiva("PENDIENTES")}
+              style={{
+                padding: "14px 16px",
+                borderRadius: 14,
+                border:
+                  solapaActiva === "PENDIENTES"
+                    ? "2px solid #ca8a04"
+                    : "1px solid #dce8df",
+                background:
+                  solapaActiva === "PENDIENTES" ? "#fefce8" : "#ffffff",
+                color: "#184e2c",
+                fontWeight: 800,
+                fontSize: 14,
+                cursor: "pointer",
+                textAlign: "left",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>⏳ En Evaluación</span>
+              <span
+                style={{
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  background: "#fef08a",
+                  color: "#854d0e",
+                  fontSize: 13,
+                }}
+              >
+                {turnosPendientes.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setSolapaActiva("RECHAZADOS")}
+              style={{
+                padding: "14px 16px",
+                borderRadius: 14,
+                border:
+                  solapaActiva === "RECHAZADOS"
+                    ? "2px solid #dc2626"
+                    : "1px solid #dce8df",
+                background:
+                  solapaActiva === "RECHAZADOS" ? "#fef2f2" : "#ffffff",
+                color: "#991b1b",
+                fontWeight: 800,
+                fontSize: 14,
+                cursor: "pointer",
+                textAlign: "left",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>❌ No Aprobados</span>
+              <span
+                style={{
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  background: "#fecaca",
+                  color: "#991b1b",
+                  fontSize: 13,
+                }}
+              >
+                {turnosRechazados.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => setSolapaActiva("PASADOS")}
+              style={{
+                padding: "14px 16px",
+                borderRadius: 14,
+                border:
+                  solapaActiva === "PASADOS"
+                    ? "2px solid #64748b"
+                    : "1px solid #dce8df",
+                background:
+                  solapaActiva === "PASADOS" ? "#f8fafc" : "#ffffff",
+                color: "#184e2c",
+                fontWeight: 800,
+                fontSize: 14,
+                cursor: "pointer",
+                textAlign: "left",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <span>🕓 Viajes anteriores</span>
+              <span
+                style={{
+                  padding: "3px 10px",
+                  borderRadius: 999,
+                  background: "#e2e8f0",
+                  color: "#334155",
+                  fontSize: 13,
+                }}
+              >
+                {turnosPasados.length}
+              </span>
+            </button>
+          </div>
+
+          {/* Listado de tarjetas según la solapa elegida */}
+          {listaVisible.length === 0 ? (
+            <div
+              className="section-fade"
+              style={{
+                background: "#ffffff",
+                borderRadius: 18,
+                border: "1.5px dashed #bdd5c4",
+                padding: "36px 24px",
+                textAlign: "center",
+                color: "#527961",
+              }}
+            >
+              <strong
+                style={{
+                  display: "block",
+                  fontSize: 17,
+                  color: "#184e2c",
+                  marginBottom: 6,
+                }}
+              >
+                {solapaActiva === "CONFIRMADOS" &&
+                  "Todavía no tenés turnos confirmados."}
+                {solapaActiva === "PENDIENTES" &&
+                  "No tenés turnos pendientes de evaluación."}
+                {solapaActiva === "RECHAZADOS" &&
+                  "No tenés solicitudes rechazadas recientes."}
+                {solapaActiva === "PASADOS" &&
+                  "No hay turnos anteriores en tu historial."}
+              </strong>
+              <span style={{ fontSize: 14 }}>
+                {solapaActiva === "RECHAZADOS" ? (
+                  "Las solicitudes no aprobadas con más de 15 días o descartadas se archivan automáticamente para mantener limpia tu pantalla."
+                ) : (
+                  "Podés anotarte en un nuevo traslado desde la sección Solicitar Viaje."
+                )}
+              </span>
+
+              {solapaActiva === "RECHAZADOS" && descartadosRechazados.length > 0 && (
+                <div style={{ marginTop: 14 }}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      localStorage.removeItem("cez_turnos_rechazados_descartados");
+                      setDescartadosRechazados([]);
+                    }}
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 8,
+                      border: "1.5px solid #cbd5e1",
+                      background: "#f8fafc",
+                      color: "#475569",
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    ↺ Ver avisos descartados ({descartadosRechazados.length})
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div
+              className="section-fade scroll-reveal-stagger"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
+                gap: 18,
+              }}
+            >
+              {listaVisible.map((orden) => {
+                const viaje = obtenerViaje(orden.viajeDiarioId);
+                const tr = obtenerTransporte(viaje?.transporteId);
+                const pasado = esTurnoPasado(orden, viaje);
+
+                return (
+                  <div
+                    key={orden.id}
+                    className="interactive-card scroll-reveal"
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 18,
+                      border: "1.5px solid #dce8df",
+                      padding: 20,
+                      boxShadow: "0 8px 22px rgba(24, 78, 44, 0.05)",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      gap: 14,
+                    }}
+                  >
+                    <div>
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          marginBottom: 12,
+                        }}
+                      >
+                        <span
+                          style={{
+                            fontSize: 12,
+                            fontWeight: 800,
+                            color: "#527961",
+                          }}
+                        >
+                          ORDEN #{orden.id} · {orden.fecha || "Hoy"}
+                        </span>
+
+                        <span
+                          style={{
+                            padding: "4px 10px",
+                            borderRadius: 999,
+                            fontSize: 11,
+                            fontWeight: 800,
+                            background: pasado
+                              ? "#e2e8f0"
+                              : orden.estado === "ACEPTADA"
+                                ? "#dcfce7"
+                                : orden.estado === "RECHAZADA"
+                                  ? "#fee2e2"
+                                  : "#fef9c3",
+                            color: pasado
+                              ? "#475569"
+                              : orden.estado === "ACEPTADA"
+                                ? "#166534"
+                                : orden.estado === "RECHAZADA"
+                                  ? "#991b1b"
+                                  : "#854d0e",
+                          }}
+                        >
+                          {pasado
+                            ? "YA PASÓ"
+                            : orden.estado === "ACEPTADA"
+                              ? "CONFIRMADO"
+                              : orden.estado === "RECHAZADA"
+                                ? "RECHAZADO"
+                                : "PENDIENTE DE CONFIRMACIÓN"}
+                        </span>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#f4f8f5",
+                          borderRadius: 12,
+                          padding: "12px 14px",
+                          border: "1px solid #dce8df",
+                          marginBottom: 12,
+                        }}
+                      >
+                        <div style={{ marginBottom: 8 }}>
+                          <span
+                            style={{
+                              display: "block",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: "#527961",
+                            }}
+                          >
+                            PUNTO DE SALIDA
+                          </span>
+                          <strong style={{ fontSize: 15, color: "#184e2c" }}>
+                            {formatearPuntoPartida(orden.partida)}
+                          </strong>
+                          {orden.direccionRetiro && (
+                            <div
+                              style={{
+                                marginTop: 4,
+                                fontSize: 12,
+                                color: "#166534",
+                                fontWeight: 700,
+                                display: "flex",
+                                alignItems: "center",
+                                gap: 4,
+                              }}
+                            >
+                              <span>🏡 Retiro en domicilio:</span>
+                              <span style={{ color: "#0f172a" }}>{orden.direccionRetiro}</span>
+                            </div>
+                          )}
+                        </div>
+                        <div
+                          style={{
+                            borderTop: "1px dashed #cbdcd0",
+                            paddingTop: 8,
+                          }}
+                        >
+                          <span
+                            style={{
+                              display: "block",
+                              fontSize: 11,
+                              fontWeight: 700,
+                              color: "#527961",
+                            }}
+                          >
+                            DESTINO
+                          </span>
+                          <strong style={{ fontSize: 16, color: "#1e7e45" }}>
+                            {orden.destino}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: 5,
+                          fontSize: 13,
+                          color: "#334155",
+                        }}
+                      >
+                        <div>
+                          <strong>Pasajero:</strong> {orden.nombre} (DNI{" "}
+                          {orden.dni})
+                        </div>
+                        <div>
+                          <strong>Motivo / Servicio:</strong> {orden.motivo}
+                        </div>
+                        <div>
+                          <strong>Horario de Salida:</strong>{" "}
+                          {orden.horaSalida} hs
+                          {viaje ? ` · Regreso: ${viaje.horaVuelta} hs` : ""}
+                        </div>
+                        <div>
+                          <strong>Vehículo asignado:</strong>{" "}
+                          {tr ? tr.tipo : "A confirmar por administración"}
+                        </div>
+                        <div>
+                          <strong>Lugares reservados:</strong>{" "}
+                          <span style={{ color: orden.acompanante ? "#15803d" : "#0f172a", fontWeight: 700 }}>
+                            {orden.acompanante ? "👥 2 Lugares (con acompañante)" : "👤 1 Lugar"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* EXPLICACIÓN FORMAL DE ESTADO (ACEPTADO, RECHAZADO, PENDIENTE) */}
+                      {!pasado && orden.estado === "ACEPTADA" && (
+                        <div
+                          style={{
+                            background: "#f0fdf4",
+                            border: "1px solid #86efac",
+                            borderRadius: 10,
+                            padding: "10px 12px",
+                            marginTop: 12,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              marginBottom: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 13 }}>✅</span>
+                            <strong style={{ fontSize: 12, color: "#166534" }}>
+                              TURNO ACEPTADO Y CONFIRMADO
+                            </strong>
+                          </div>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: 12,
+                              color: "#14532d",
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            Su solicitud fue admitida por Servicios Sociales. Por favor presentarse con DNI en el punto acordado ({formatearPuntoPartida(orden.partida)}). El vehículo cuenta con una tolerancia de espera máxima de 10 minutos.
+                          </p>
+                        </div>
+                      )}
+
+                      {!pasado && orden.estado === "RECHAZADA" && (
+                        <div
+                          style={{
+                            background: "#fef2f2",
+                            border: "1px solid #fca5a5",
+                            borderRadius: 10,
+                            padding: "10px 12px",
+                            marginTop: 12,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              marginBottom: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 13 }}>❌</span>
+                            <strong style={{ fontSize: 12, color: "#991b1b" }}>
+                              SOLICITUD NO CONFIRMADA
+                            </strong>
+                          </div>
+                          <p
+                            style={{
+                              margin: "0 0 6px",
+                              fontSize: 12,
+                              color: "#7f1d1d",
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            <strong>Motivo informado:</strong> "
+                            {orden.motivoRechazo ||
+                              "Capacidad de asientos de la unidad completada o reprogramación asistencial."}
+                            "
+                          </p>
+                          <div
+                            style={{
+                              display: "flex",
+                              justifyContent: "space-between",
+                              alignItems: "center",
+                              flexWrap: "wrap",
+                              gap: 10,
+                              marginTop: 10,
+                            }}
+                          >
+                            <Link
+                              href="/viajes"
+                              style={{
+                                display: "inline-block",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                color: "#dc2626",
+                                textDecoration: "underline",
+                              }}
+                            >
+                              Solicitar nuevo turno para otra fecha →
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => descartarTurnoRechazado(orden.id)}
+                              style={{
+                                padding: "4px 10px",
+                                borderRadius: 7,
+                                border: "1px solid #fca5a5",
+                                background: "#ffffff",
+                                color: "#b91c1c",
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                transition: "all 0.15s ease",
+                              }}
+                              title="Ocultar esta notificación de mi lista"
+                            >
+                              <span>✕</span>
+                              <span>Descartar aviso</span>
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {!pasado && orden.estado === "PENDIENTE" && (
+                        <div
+                          style={{
+                            background: "#fefce8",
+                            border: "1px solid #fde047",
+                            borderRadius: 10,
+                            padding: "10px 12px",
+                            marginTop: 12,
+                          }}
+                        >
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                              marginBottom: 4,
+                            }}
+                          >
+                            <span style={{ fontSize: 13 }}>⏳</span>
+                            <strong style={{ fontSize: 12, color: "#854d0e" }}>
+                              EN EVALUACIÓN ADMINISTRATIVA
+                            </strong>
+                          </div>
+                          <p
+                            style={{
+                              margin: 0,
+                              fontSize: 12,
+                              color: "#713f12",
+                              lineHeight: 1.4,
+                            }}
+                          >
+                            Su solicitud está siendo evaluada por el equipo de guardia de la Cooperativa. Se le notificará formalmente aquí y por correo electrónico cuando sea procesada.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    {viaje && (
+                      <button
+                        type="button"
+                        onClick={() => setViajeMapaModal(viaje)}
+                        style={{
+                          width: "100%",
+                          padding: "10px 14px",
+                          borderRadius: 10,
+                          border: "1.5px solid #1e7e45",
+                          background: "#ffffff",
+                          color: "#184e2c",
+                          fontWeight: 700,
+                          fontSize: 13,
+                          cursor: "pointer",
+                        }}
+                      >
+                        🗺️ Ver ruta proyectada
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </main>
+  );
+}
