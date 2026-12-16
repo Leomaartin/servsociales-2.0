@@ -956,8 +956,6 @@ export default function OftalmologiaTurnos({
                       <span>{String(c.num).padStart(2, "0")}</span>
                       {c.esMesActual && feriado ? (
                         <span style={{ fontSize: 9, fontWeight: 900 }}>FER</span>
-                      ) : c.esMesActual && tieneTurnos ? (
-                        <span className="cal-day-dot" />
                       ) : null}
                     </button>
                   );

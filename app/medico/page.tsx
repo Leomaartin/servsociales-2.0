@@ -230,7 +230,18 @@ export default function PanelMedicoPage() {
 
   const [mensajeOk, setMensajeOk] = useState<string | null>(null);
   const [mensajeErr, setMensajeErr] = useState<string | null>(null);
+  const [toastKey, setToastKey] = useState(0);
   const [reservaModal, setReservaModal] = useState<ReservaItem | null>(null);
+
+  useEffect(() => {
+    if (!mensajeOk && !mensajeErr) return;
+    setToastKey((k) => k + 1);
+    const timer = setTimeout(() => {
+      setMensajeOk(null);
+      setMensajeErr(null);
+    }, 4500);
+    return () => clearTimeout(timer);
+  }, [mensajeOk, mensajeErr]);
 
   function aplicarEstadoServidor(data: any) {
     const med: MedicoItem | null = data.medico || null;
@@ -671,37 +682,63 @@ export default function PanelMedicoPage() {
       className="cal-page-full-mobile"
       style={{ maxWidth: 1140, margin: "0 auto", padding: "28px 18px 64px" }}
     >
-      {mensajeErr && (
+      {/* CARTEL FLOTANTE ANIMADO DE GUARDADO / ERROR */}
+      {(mensajeOk || mensajeErr) && (
         <div
-          style={{
-            marginBottom: 16,
-            padding: "12px 16px",
-            borderRadius: 14,
-            background: "#fef2f2",
-            border: "1px solid #fecaca",
-            color: "#991b1b",
-            fontSize: 14,
-            fontWeight: 600,
-          }}
+          key={toastKey}
+          role="status"
+          aria-live="polite"
+          className={`med-toast ${mensajeOk ? "med-toast-ok" : "med-toast-err"}`}
         >
-          {mensajeErr}
-        </div>
-      )}
-
-      {mensajeOk && (
-        <div
-          style={{
-            marginBottom: 16,
-            padding: "12px 16px",
-            borderRadius: 14,
-            background: "#f0fdf4",
-            border: "1px solid #bbf7d0",
-            color: "#166534",
-            fontSize: 14,
-            fontWeight: 600,
-          }}
-        >
-          {mensajeOk}
+          <div
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: mensajeOk ? "#dcfce7" : "#fee2e2",
+              color: mensajeOk ? "#15803d" : "#dc2626",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 900,
+              fontSize: 16,
+              flexShrink: 0,
+            }}
+          >
+            {mensajeOk ? "✓" : "!"}
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, fontWeight: 900, marginBottom: 2 }}>
+              {mensajeOk ? "Guardado correctamente" : "Atención"}
+            </div>
+            <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.4, opacity: 0.92 }}>
+              {mensajeOk || mensajeErr}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setMensajeOk(null);
+              setMensajeErr(null);
+            }}
+            aria-label="Cerrar aviso"
+            style={{
+              border: "none",
+              background: "transparent",
+              color: "inherit",
+              opacity: 0.65,
+              fontWeight: 800,
+              fontSize: 15,
+              cursor: "pointer",
+              padding: "2px 4px",
+            }}
+          >
+            ✕
+          </button>
+          <div
+            className="med-toast-progress"
+            style={{ background: mensajeOk ? "#22c55e" : "#ef4444" }}
+          />
         </div>
       )}
 
@@ -709,7 +746,9 @@ export default function PanelMedicoPage() {
         {/* BARRA LATERAL BLANCA */}
         <aside className="cal-sidebar">
           <div className="cal-big-date-box">
-            <p className="cal-big-day">{String(fechaSidebarDt.getDate()).padStart(2, "0")}</p>
+            <p key={diaSeleccionado} className="cal-big-day med-big-day-pop">
+              {String(fechaSidebarDt.getDate()).padStart(2, "0")}
+            </p>
             <p className="cal-big-month">
               {MESES[fechaSidebarDt.getMonth()]} {fechaSidebarDt.getFullYear()}
             </p>
@@ -848,7 +887,7 @@ export default function PanelMedicoPage() {
           <div className="cal-canvas">
             {/* TAB 1: CALENDARIO + EDITOR DEL DÍA SELECCIONADO */}
             {tabActiva === "calendario" && (
-              <>
+              <div key={`cal-tab-${mesVista.year}-${mesVista.month}`} className="cal-view-fade">
                 <div className="cal-weekdays-row">
                   {DIAS_SEMANA_CAL.map((d) => (
                     <div key={d} className="cal-weekday-pill">
@@ -887,8 +926,6 @@ export default function PanelMedicoPage() {
                         <span>{String(c.num).padStart(2, "0")}</span>
                         {c.esMesActual && esFeriado ? (
                           <span style={{ fontSize: 9, fontWeight: 900 }}>FER</span>
-                        ) : c.esMesActual && tieneTurnos ? (
-                          <span className="cal-day-dot" />
                         ) : null}
                       </button>
                     );
@@ -897,6 +934,8 @@ export default function PanelMedicoPage() {
 
                 {/* TARJETA BLANCA DE EDICIÓN DEL DÍA SELECCIONADO */}
                 <div
+                  key={`editor-${diaSeleccionado}`}
+                  className="cal-dropdown-panel"
                   style={{
                     marginTop: 18,
                     background: "#ffffff",
@@ -1017,11 +1056,12 @@ export default function PanelMedicoPage() {
                         Sin horarios cargados para este día.
                       </span>
                     ) : (
-                      horariosDia.map((h) => {
+                      horariosDia.map((h, idx) => {
                         const reserva = horasOcupadasDia.get(h);
                         return (
                           <span
                             key={h}
+                            className="med-hour-chip"
                             style={{
                               display: "inline-flex",
                               alignItems: "center",
@@ -1033,6 +1073,7 @@ export default function PanelMedicoPage() {
                               color: reserva ? "#9B5550" : paleta.deep,
                               fontSize: 12.5,
                               fontWeight: 800,
+                              animationDelay: `${Math.min(idx, 12) * 18}ms`,
                             }}
                           >
                             <span>
@@ -1081,6 +1122,7 @@ export default function PanelMedicoPage() {
                   <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                     <button
                       type="button"
+                      className="med-btn-primary"
                       disabled={!medico || guardandoDia || horariosDia.length === 0}
                       onClick={handleGuardarDia}
                       style={{
@@ -1100,6 +1142,7 @@ export default function PanelMedicoPage() {
                     {turnoActualDia && (
                       <button
                         type="button"
+                        className="med-btn-soft"
                         onClick={() => handleEliminarDia(turnoActualDia.id)}
                         style={{
                           padding: "10px 14px",
@@ -1117,12 +1160,14 @@ export default function PanelMedicoPage() {
                     )}
                   </div>
                 </div>
-              </>
+              </div>
             )}
 
             {/* TAB 2: HORARIO FIJO 3 SEMANAS */}
             {tabActiva === "fijo" && (
               <div
+                key="tab-fijo"
+                className="cal-view-fade"
                 style={{
                   background: "#ffffff",
                   borderRadius: 18,
@@ -1150,6 +1195,7 @@ export default function PanelMedicoPage() {
                           <button
                             key={d.num}
                             type="button"
+                            className="med-day-pill"
                             onClick={() => toggleDiaFijo(d.num)}
                             style={{
                               padding: "9px 15px",
@@ -1219,6 +1265,7 @@ export default function PanelMedicoPage() {
 
                   <button
                     type="submit"
+                    className="med-btn-primary"
                     disabled={!medico || guardandoFijo}
                     style={{
                       padding: "11px 20px",
@@ -1241,6 +1288,8 @@ export default function PanelMedicoPage() {
             {/* TAB 3: MI PERFIL MÉDICO */}
             {tabActiva === "perfil" && (
               <div
+                key="tab-perfil"
+                className="cal-view-fade"
                 style={{
                   background: "#ffffff",
                   borderRadius: 18,
@@ -1382,6 +1431,7 @@ export default function PanelMedicoPage() {
                   <div>
                     <button
                       type="submit"
+                      className="med-btn-primary"
                       disabled={guardandoPerfil}
                       style={{
                         padding: "11px 22px",
