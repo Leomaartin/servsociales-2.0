@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export interface GalleryImageItem {
   src: string;
@@ -59,6 +60,8 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
 
   useEffect(() => {
     if (selectedIndex === null) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setSelectedIndex(null);
       if (e.key === "ArrowRight") {
@@ -71,7 +74,10 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
       }
     };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [selectedIndex, items.length]);
 
   const openImage = (index: number) => setSelectedIndex(index);
@@ -336,164 +342,176 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
         </div>
       )}
 
-      {/* Modal de vista ampliada */}
-      {selectedIndex !== null && items[selectedIndex] && (
-        <div
-          onClick={closeImage}
-          style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 2500,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(10, 15, 24, 0.92)",
-            backdropFilter: "blur(6px)",
-            padding: 20,
-          }}
-        >
-          <button
-            type="button"
-            aria-label="Cerrar imagen"
+      {/* Modal de vista ampliada centrado en el viewport (via Portal) */}
+      {selectedIndex !== null &&
+        items[selectedIndex] &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
             onClick={closeImage}
             style={{
-              position: "absolute",
-              top: 18,
-              right: 18,
-              zIndex: 10,
-              width: 42,
-              height: 42,
-              borderRadius: "50%",
-              border: "1px solid rgba(255,255,255,0.22)",
-              background: "rgba(255,255,255,0.12)",
-              color: "#ffffff",
+              position: "fixed",
+              inset: 0,
+              zIndex: 9999,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              cursor: "pointer",
+              background: "rgba(10, 15, 24, 0.9)",
+              backdropFilter: "blur(6px)",
+              padding: 20,
             }}
           >
-            <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.2}
-                d="M6 18L18 6M6 6l12 12"
-              />
-            </svg>
-          </button>
+            {items.length > 1 && (
+              <button
+                type="button"
+                aria-label="Imagen anterior"
+                onClick={goToPrev}
+                style={{
+                  position: "fixed",
+                  left: 16,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 10,
+                  width: 44,
+                  height: 44,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(255,255,255,0.24)",
+                  background: "rgba(15, 23, 42, 0.6)",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.2}
+                    d="M15 19l-7-7 7-7"
+                  />
+                </svg>
+              </button>
+            )}
 
-          {items.length > 1 && (
-            <button
-              type="button"
-              aria-label="Imagen anterior"
-              onClick={goToPrev}
+            <div
+              key={selectedIndex}
+              className="cal-dropdown-panel"
+              onClick={(e) => e.stopPropagation()}
               style={{
-                position: "absolute",
-                left: 16,
-                zIndex: 10,
-                width: 46,
-                height: 46,
-                borderRadius: "50%",
-                border: "1px solid rgba(255,255,255,0.22)",
-                background: "rgba(255,255,255,0.12)",
-                color: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
-              }}
-            >
-              <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-          )}
-
-          <div
-            key={selectedIndex}
-            className="cal-dropdown-panel"
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              position: "relative",
-              maxWidth: "1020px",
-              maxHeight: "86vh",
-              width: "100%",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <img
-              src={items[selectedIndex].src}
-              alt={items[selectedIndex].alt || `Imagen ${selectedIndex + 1}`}
-              style={{
-                maxWidth: "100%",
+                position: "relative",
+                display: "inline-flex",
+                maxWidth: "min(960px, 90vw)",
                 maxHeight: "84vh",
-                objectFit: "contain",
-                borderRadius: 14,
-                background: items[selectedIndex].bg || "transparent",
-                boxShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
-              }}
-            />
-          </div>
-
-          {items.length > 1 && (
-            <button
-              type="button"
-              aria-label="Imagen siguiente"
-              onClick={goToNext}
-              style={{
-                position: "absolute",
-                right: 16,
-                zIndex: 10,
-                width: 46,
-                height: 46,
-                borderRadius: "50%",
-                border: "1px solid rgba(255,255,255,0.22)",
-                background: "rgba(255,255,255,0.12)",
-                color: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                cursor: "pointer",
+                borderRadius: 16,
+                overflow: "hidden",
+                boxShadow: "0 24px 60px rgba(0, 0, 0, 0.55)",
+                background: items[selectedIndex].bg || "#0f172a",
               }}
             >
-              <svg width="26" height="26" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.2}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </button>
-          )}
+              <img
+                src={items[selectedIndex].src}
+                alt={items[selectedIndex].alt || `Imagen ${selectedIndex + 1}`}
+                style={{
+                  display: "block",
+                  maxWidth: "min(960px, 90vw)",
+                  maxHeight: "84vh",
+                  width: "auto",
+                  height: "auto",
+                  objectFit: "contain",
+                }}
+              />
 
-          <div
-            style={{
-              position: "absolute",
-              bottom: 18,
-              left: "50%",
-              transform: "translateX(-50%)",
-              color: "#ffffff",
-              fontSize: 13.5,
-              fontWeight: 700,
-              background: "rgba(15, 23, 42, 0.72)",
-              border: "1px solid rgba(255,255,255,0.18)",
-              padding: "6px 14px",
-              borderRadius: 999,
-            }}
-          >
-            {selectedIndex + 1} / {items.length}
-          </div>
-        </div>
-      )}
+              {/* Botón cerrar pegado arriba a la derecha de la foto */}
+              <button
+                type="button"
+                aria-label="Cerrar imagen"
+                onClick={closeImage}
+                style={{
+                  position: "absolute",
+                  top: 10,
+                  right: 10,
+                  zIndex: 12,
+                  width: 36,
+                  height: 36,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(255,255,255,0.35)",
+                  background: "rgba(15, 23, 42, 0.72)",
+                  backdropFilter: "blur(6px)",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  boxShadow: "0 4px 12px rgba(0, 0, 0, 0.35)",
+                }}
+              >
+                <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.5}
+                    d="M6 18L18 6M6 6l12 12"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            {items.length > 1 && (
+              <button
+                type="button"
+                aria-label="Imagen siguiente"
+                onClick={goToNext}
+                style={{
+                  position: "fixed",
+                  right: 16,
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  zIndex: 10,
+                  width: 44,
+                  height: 44,
+                  borderRadius: "50%",
+                  border: "1px solid rgba(255,255,255,0.24)",
+                  background: "rgba(15, 23, 42, 0.6)",
+                  color: "#ffffff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2.2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            )}
+
+            <div
+              style={{
+                position: "fixed",
+                bottom: 18,
+                left: "50%",
+                transform: "translateX(-50%)",
+                color: "#ffffff",
+                fontSize: 13.5,
+                fontWeight: 700,
+                background: "rgba(15, 23, 42, 0.72)",
+                border: "1px solid rgba(255,255,255,0.18)",
+                padding: "6px 14px",
+                borderRadius: 999,
+              }}
+            >
+              {selectedIndex + 1} / {items.length}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 };

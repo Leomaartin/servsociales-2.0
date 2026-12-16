@@ -191,9 +191,33 @@ export async function middleware(req: NextRequest) {
     // (evitando rechazos por cookie JWT vieja cuando un Superadmin otorga o revoca el rol).
   }
 
+  // =========================================================================
+  // 6. ACCESO OBLIGATORIO CON SESIÓN PARA SACAR CUALQUIER TURNO O TRASLADO
+  // =========================================================================
+  const esRutaTurnos =
+    pathname.startsWith("/turnos") ||
+    pathname.startsWith("/traslados") ||
+    pathname.startsWith("/oftalmologia") ||
+    pathname.startsWith("/viajes");
+
+  if (esRutaTurnos && !session) {
+    const loginUrl = new URL("/login", req.url);
+    loginUrl.searchParams.set("from", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
   return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/superadmin/:path*", "/monitoreo/:path*", "/api/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/superadmin/:path*",
+    "/monitoreo/:path*",
+    "/turnos/:path*",
+    "/traslados/:path*",
+    "/oftalmologia/:path*",
+    "/viajes/:path*",
+    "/api/:path*",
+  ],
 };

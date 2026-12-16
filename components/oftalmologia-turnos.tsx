@@ -149,6 +149,7 @@ export default function OftalmologiaTurnos({
   const [msgOk, setMsgOk] = useState<string | null>(null);
   const [msgErr, setMsgErr] = useState<string | null>(null);
   const [requiereLogin, setRequiereLogin] = useState(false);
+  const [autenticado, setAutenticado] = useState<boolean | null>(null);
   const [perfilMedicoModal, setPerfilMedicoModal] = useState<MedicoConTurnos | null>(null);
 
   const horariosPanelRef = useRef<HTMLDivElement | null>(null);
@@ -166,12 +167,16 @@ export default function OftalmologiaTurnos({
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         const u = data?.usuario || data?.user || null;
-        if (!u) return;
+        if (!u || !data?.authenticated) {
+          setAutenticado(false);
+          return;
+        }
+        setAutenticado(true);
         if (u.nombre || u.name) setNombrePaciente((prev) => prev || String(u.nombre || u.name));
         if (u.nroUsuario) setNroUsuarioPaciente((prev) => prev || String(u.nroUsuario));
         if (u.dni) setDniPaciente((prev) => prev || String(u.dni));
       })
-      .catch(() => {});
+      .catch(() => setAutenticado(false));
   }, []);
 
   async function cargarMedicos(mantenerSeleccionMedico = true) {
@@ -1183,6 +1188,43 @@ export default function OftalmologiaTurnos({
           )}
 
           {seleccion && medicoActivo && (
+            autenticado === false ? (
+              <div
+                ref={pasoConfirmarRef}
+                className="cal-confirm-panel"
+                style={{
+                  marginTop: 14,
+                  padding: "18px 20px",
+                  borderRadius: 16,
+                  background: "#ffffff",
+                  border: `1.5px solid ${accent}`,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 14,
+                  flexWrap: "wrap",
+                  boxShadow: "0 8px 20px rgba(35, 62, 82, 0.08)",
+                }}
+              >
+                <div style={{ fontSize: 14.5, color: "#1e293b", fontWeight: 700 }}>
+                  Tenés que iniciar sesión para solicitar un turno.
+                </div>
+                <Link
+                  href="/login"
+                  style={{
+                    padding: "10px 18px",
+                    borderRadius: 10,
+                    background: deep,
+                    color: "#ffffff",
+                    textDecoration: "none",
+                    fontSize: 13.5,
+                    fontWeight: 800,
+                  }}
+                >
+                  Iniciar sesión
+                </Link>
+              </div>
+            ) : (
             <div
               key={`confirm-${seleccion.fecha}-${seleccion.hora}`}
               ref={pasoConfirmarRef}
@@ -1405,6 +1447,7 @@ export default function OftalmologiaTurnos({
                 </button>
               </div>
             </div>
+            )
           )}
         </div>
       </div>
