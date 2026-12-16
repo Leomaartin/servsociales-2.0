@@ -6,6 +6,7 @@ import MapaTrayecto, { CENTRO_ZARATE, type Coordenada } from "../../components/m
 import CronogramaFlotaHoy from "../../components/cronograma-flota-hoy";
 import ModuloHojaDeRuta from "../../components/modulo-hoja-de-ruta";
 import AdminTurnosMedicos from "../../components/admin-turnos-medicos";
+import AdminAreasMedicas from "../../components/admin-areas-medicas";
 import SelectorAreaGrande, { type AreaGestion } from "../../components/selector-area-grande";
 import {
   COOPERATIVA_ZARATE,
@@ -3517,6 +3518,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
           <SelectorAreaGrande
             titulo="Panel de Administración"
             subtitulo="Seleccioná primero qué área querés administrar."
+            incluirSedes
             onSelect={(area) => setPanelAreaAdmin(area)}
             contadores={{
               traslados: ordenes.length,
@@ -3525,6 +3527,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               traslados: "Gestioná vehículos, viajes diarios, hojas de ruta y solicitudes de traslado.",
               turnos: "Revisá las órdenes médicas enviadas y aprobá o rechazá los turnos médicos.",
               sepelio: "Coordinación y administración de gestiones del Servicio de Sepelio.",
+              sedes: "Cargá direcciones y galería de fotos del lugar para cada área médica.",
             }}
           />
         ) : (
@@ -3569,6 +3572,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               {[
                 { key: "TRASLADOS" as const, label: "Traslados", accent: "#3679A8" },
                 { key: "TURNOS" as const, label: "Turnos Médicos", accent: "#4C738F" },
+                { key: "SEDES" as const, label: "Sedes y Fotos", accent: "#4B7A6E" },
                 { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
               ].map((tab) => {
                 const active = panelAreaAdmin === tab.key;
@@ -3600,6 +3604,12 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
         {panelAreaAdmin === "TURNOS" && (
           <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 18px 64px" }}>
             <AdminTurnosMedicos />
+          </div>
+        )}
+
+        {panelAreaAdmin === "SEDES" && (
+          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 18px 64px" }}>
+            <AdminAreasMedicas />
           </div>
         )}
 

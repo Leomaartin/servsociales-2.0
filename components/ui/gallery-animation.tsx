@@ -14,6 +14,7 @@ export interface ExpandableGalleryProps {
   images: Array<string | GalleryImageItem>;
   className?: string;
   autoPlayMs?: number;
+  compacto?: boolean;
 }
 
 function normalizarImagen(item: string | GalleryImageItem, index: number): GalleryImageItem {
@@ -38,6 +39,7 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
   images,
   className = "",
   autoPlayMs = 4200,
+  compacto = false,
 }) => {
   const items = images.map(normalizarImagen);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -122,8 +124,8 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
         }
         .cez-exp-gallery {
           display: flex;
-          gap: 10px;
-          height: 390px;
+          gap: ${compacto ? "8px" : "10px"};
+          height: ${compacto ? "220px" : "390px"};
           width: 100%;
         }
         .cez-exp-slide {
@@ -214,8 +216,8 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
         }
         @media (max-width: 1024px) {
           .cez-exp-gallery {
-            height: 310px;
-            gap: 8px;
+            height: ${compacto ? "185px" : "310px"};
+            gap: ${compacto ? "7px" : "8px"};
           }
           .cez-exp-slide {
             border-radius: 15px;
@@ -223,7 +225,7 @@ export const ExpandableGallery: React.FC<ExpandableGalleryProps> = ({
         }
         @media (max-width: 640px) {
           .cez-exp-gallery {
-            height: 225px;
+            height: ${compacto ? "155px" : "225px"};
             gap: 6px;
           }
           .cez-exp-slide {

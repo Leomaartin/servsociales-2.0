@@ -10,7 +10,8 @@ export type ServicioIconKey =
   | "traslados"
   | "fonoaudiologia"
   | "guardia-odontologica"
-  | "turnos-calendario";
+  | "turnos-calendario"
+  | "sedes-fotos";
 
 export interface ServicioSocialItem {
   slug: string;

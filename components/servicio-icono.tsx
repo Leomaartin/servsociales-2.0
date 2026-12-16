@@ -447,5 +447,33 @@ export default function ServicioIcono({
           />
         </svg>
       );
+
+    /* 13. SEDES Y FOTOS (PANEL ADMIN): Cámara fotográfica con lente y flash */
+    case "sedes-fotos":
+      return (
+        <svg {...svgProps}>
+          {/* Visor superior */}
+          <path
+            d="M34 32 L39 22 H61 L66 32 Z"
+            fill={SAGE}
+            stroke={INK}
+            strokeWidth="2.8"
+          />
+          {/* Botón disparador */}
+          <rect x="23" y="26" width="8" height="6" rx="2" fill={SAGE_LIGHT} stroke={INK} strokeWidth="2.4" />
+          {/* Cuerpo de la cámara */}
+          <rect x="14" y="32" width="72" height="46" rx="11" fill={WHITE} stroke={INK} strokeWidth="2.8" />
+          {/* Franja superior sutil */}
+          <rect x="14" y="42" width="72" height="24" fill={SAGE_LIGHT} stroke={INK} strokeWidth="2.2" />
+          {/* Lente exterior */}
+          <circle cx="50" cy="55" r="16.5" fill={WHITE} stroke={INK} strokeWidth="2.8" />
+          {/* Lente interior */}
+          <circle cx="50" cy="55" r="10.5" fill={SAGE} stroke={INK} strokeWidth="2.4" />
+          {/* Brillo del lente */}
+          <circle cx="46" cy="51" r="3" fill={WHITE} />
+          {/* Flash / indicador */}
+          <circle cx="74" cy="40" r="3.2" fill={SAGE} stroke={INK} strokeWidth="2" />
+        </svg>
+      );
   }
 }

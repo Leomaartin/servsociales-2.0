@@ -4,7 +4,7 @@ import React from "react";
 import ServicioIcono from "./servicio-icono";
 import type { ServicioIconKey } from "../lib/servicios";
 
-export type AreaGestion = "TRASLADOS" | "TURNOS" | "SEPELIO";
+export type AreaGestion = "TRASLADOS" | "TURNOS" | "SEPELIO" | "SEDES";
 
 interface OpcionArea {
   key: AreaGestion;
@@ -25,6 +25,7 @@ interface SelectorAreaGrandeProps {
   titulo: string;
   subtitulo: string;
   onSelect: (area: AreaGestion) => void;
+  incluirSedes?: boolean;
   contadores?: {
     traslados?: number;
     turnos?: number;
@@ -34,6 +35,7 @@ interface SelectorAreaGrandeProps {
     traslados?: string;
     turnos?: string;
     sepelio?: string;
+    sedes?: string;
   };
 }
 
@@ -41,6 +43,7 @@ export default function SelectorAreaGrande({
   titulo,
   subtitulo,
   onSelect,
+  incluirSedes = false,
   contadores,
   descripciones,
 }: SelectorAreaGrandeProps) {
@@ -102,6 +105,25 @@ export default function SelectorAreaGrande({
       fillMid: "#999FA9",
       fillSoft: "#E0E2E6",
     },
+    ...(incluirSedes
+      ? [
+          {
+            key: "SEDES" as const,
+            titulo: "Sedes y Fotos",
+            descripcion:
+              descripciones?.sedes ||
+              "Cargá la dirección y fotos del lugar para cada especialidad médica.",
+            iconKey: "sedes-fotos" as ServicioIconKey,
+            accent: "#6FA395",
+            deep: "#4B7A6E",
+            bgLight: "#EAF3F0",
+            border: "#C5DFD8",
+            ink: "#214037",
+            fillMid: "#8DBEB1",
+            fillSoft: "#D5EAE4",
+          },
+        ]
+      : []),
   ];
 
   return (

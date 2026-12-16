@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import LoaderEspera from "./loader-espera";
+import ExpandableGallery from "./ui/gallery-animation";
 
 interface TurnoDisponibleItem {
   id: number;
@@ -125,6 +126,7 @@ export default function OftalmologiaTurnos({
   const [cargando, setCargando] = useState(true);
   const [medicos, setMedicos] = useState<MedicoConTurnos[]>([]);
   const [medicoSelId, setMedicoSelId] = useState<number | null>(null);
+  const [areaInfo, setAreaInfo] = useState<{ direccion: string; fotos: string[] } | null>(null);
 
   const [mesVista, setMesVista] = useState<{ year: number; month: number }>({
     year: hoy.year,
@@ -194,6 +196,19 @@ export default function OftalmologiaTurnos({
 
   useEffect(() => {
     cargarMedicos(false);
+    fetch(`/api/areas-medicas?tipo=${encodeURIComponent(tipoMedico)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.area) {
+          setAreaInfo({
+            direccion: data.area.direccion || "",
+            fotos: Array.isArray(data.area.fotos) ? data.area.fotos : [],
+          });
+        } else {
+          setAreaInfo(null);
+        }
+      })
+      .catch(() => setAreaInfo(null));
   }, [tipoMedico]);
 
   const medicoActivo = useMemo(
@@ -451,7 +466,8 @@ export default function OftalmologiaTurnos({
   }
 
   return (
-    <div className="cal-app-shell" style={themeVars}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <div className="cal-app-shell" style={themeVars}>
       {/* BARRA LATERAL BLANCA (COMO ANTES, CON "ELEGÍ EL PROFESIONAL") */}
       <aside className="cal-sidebar">
         <div className="cal-big-date-box">
@@ -694,23 +710,25 @@ export default function OftalmologiaTurnos({
               </>
             )}
 
-            <button
-              type="button"
-              onClick={() => medicoActivo && setPerfilMedicoModal(medicoActivo)}
-              className="cal-avatar-circle"
-              title={`Ver perfil de ${medicoActivo?.nombre || tituloServicio}`}
-              style={{ overflow: "hidden", border: "none", padding: 0, cursor: "pointer" }}
-            >
-              {medicoActivo?.foto ? (
-                <img
-                  src={medicoActivo.foto}
-                  alt={medicoActivo.nombre}
-                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
-                />
-              ) : (
-                (medicoActivo?.nombre || tituloServicio).charAt(0).toUpperCase()
-              )}
-            </button>
+            {esMovil && (
+              <button
+                type="button"
+                onClick={() => medicoActivo && setPerfilMedicoModal(medicoActivo)}
+                className="cal-avatar-circle"
+                title={`Ver perfil de ${medicoActivo?.nombre || tituloServicio}`}
+                style={{ overflow: "hidden", border: "none", padding: 0, cursor: "pointer" }}
+              >
+                {medicoActivo?.foto ? (
+                  <img
+                    src={medicoActivo.foto}
+                    alt={medicoActivo.nombre}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  />
+                ) : (
+                  (medicoActivo?.nombre || tituloServicio).charAt(0).toUpperCase()
+                )}
+              </button>
+            )}
           </div>
         </div>
 
@@ -1561,6 +1579,93 @@ export default function OftalmologiaTurnos({
             </button>
           </div>
         </div>
+      )}
+      </div>
+
+      {/* UBICACIÓN Y CARRUSEL COMPACTO DE FOTOS DEL LUGAR (CARGADO POR ADMIN) */}
+      {areaInfo && (areaInfo.direccion || areaInfo.fotos.length > 0) && (
+        <section
+          style={{
+            background: "#ffffff",
+            borderRadius: 20,
+            border: `1.5px solid ${border}`,
+            padding: "18px 20px",
+            boxShadow: "0 8px 22px rgba(15, 45, 58, 0.05)",
+            display: "flex",
+            flexDirection: "column",
+            gap: 14,
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 11,
+                  background: soft,
+                  border: `1px solid ${border}`,
+                  color: deep,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                  <circle cx="12" cy="10" r="3" />
+                </svg>
+              </span>
+              <div>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  Sede de atención · {tituloServicio}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+                  {areaInfo.direccion || "Consultorios de Servicios Sociales"}
+                </div>
+              </div>
+            </div>
+
+            {areaInfo.direccion && (
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(areaInfo.direccion)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  padding: "7px 13px",
+                  borderRadius: 999,
+                  background: soft,
+                  border: `1px solid ${border}`,
+                  color: deep,
+                  fontSize: 12.5,
+                  fontWeight: 800,
+                  textDecoration: "none",
+                }}
+              >
+                Ver en Maps ↗
+              </a>
+            )}
+          </div>
+
+          {areaInfo.fotos.length > 0 && (
+            <ExpandableGallery
+              images={areaInfo.fotos.map((src, i) => ({
+                src,
+                alt: `${tituloServicio} — Foto ${i + 1}`,
+              }))}
+              compacto
+            />
+          )}
+        </section>
       )}
     </div>
   );
