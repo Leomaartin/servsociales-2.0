@@ -51,12 +51,13 @@ export default function Navbar() {
   }, [menuAbierto]);
 
   function cerrarSesion() {
-    window.location.href = `/api/auth/logout?from=${encodeURIComponent(pathname || "/viajes")}`;
+    window.location.href = `/api/auth/logout?from=${encodeURIComponent(pathname || "/")}`;
   }
 
   const esRutaActiva = (ruta: string) => {
     if (!pathname) return false;
-    if (ruta === "/") return pathname === "/" || pathname === "/viajes";
+    if (ruta === "/") return pathname === "/" || pathname.startsWith("/turnos");
+    if (ruta === "/traslados") return pathname.startsWith("/traslados") || pathname === "/viajes";
     return pathname.startsWith(ruta);
   };
 
@@ -128,53 +129,28 @@ export default function Navbar() {
               />
             </div>
 
-            <div>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  color: "#fde047",
-                  letterSpacing: "0.6px",
-                  textTransform: "uppercase",
-                }}
-              >
-                <span
-                  style={{
-                    display: "inline-block",
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: "#fde047",
-                  }}
-                />
-                COOPERATIVA ELÉCTRICA DE ZÁRATE
-              </div>
-              <span
-                style={{
-                  display: "block",
-                  fontWeight: 800,
-                  fontSize: 16.5,
-                  color: "#ffffff",
-                  letterSpacing: "-0.3px",
-                  lineHeight: 1.15,
-                }}
-              >
-                Servicios Sociales y Traslados
-              </span>
-            </div>
+            <span
+              style={{
+                display: "block",
+                fontWeight: 800,
+                fontSize: 18,
+                color: "#ffffff",
+                letterSpacing: "-0.3px",
+                lineHeight: 1.15,
+              }}
+            >
+              Servicios Sociales
+            </span>
           </Link>
 
           {/* MENÚ DE ESCRITORIO (SE OCULTA EN RESPONSIVE < 900px) */}
           <nav className="navbar-desktop-menu">
-            {/* 1. SOLICITAR VIAJE */}
+            {/* 1. SERVICIOS (HOME SELECTOR) */}
             <Link
               href="/"
               className={`nav-link-web ${esRutaActiva("/") ? "active" : ""}`}
             >
-              <span>Solicitar Viaje</span>
+              <span>Servicios</span>
             </Link>
 
             {/* 2. MIS TURNOS */}
@@ -195,7 +171,27 @@ export default function Navbar() {
               </Link>
             )}
 
-            {/* 4. PANEL ADMIN — EXCLUSIVO PARA ADMINISTRADORES */}
+            {/* 4. PANEL MÉDICO — EXCLUSIVO PARA MÉDICOS (Y SUPERADMIN) */}
+            {(Boolean(usuario?.esMedico) || Boolean(usuario?.esSuperadmin)) && (
+              <Link
+                href="/medico"
+                className={`nav-link-web-admin ${esRutaActiva("/medico") ? "active" : ""}`}
+                title="Panel de agenda y turnos disponibles para médicos"
+                style={{
+                  background: esRutaActiva("/medico")
+                    ? "rgba(56, 189, 248, 0.35)"
+                    : "rgba(56, 189, 248, 0.18)",
+                  border: "1px solid rgba(125, 211, 252, 0.55)",
+                  color: "#ffffff",
+                  padding: "5px 12px",
+                  borderRadius: 8,
+                }}
+              >
+                <span>Panel Médico</span>
+              </Link>
+            )}
+
+            {/* 5. PANEL ADMIN — EXCLUSIVO PARA ADMINISTRADORES */}
             {Boolean(usuario?.esAdmin) && (
               <Link
                 href="/admin"
@@ -341,6 +337,20 @@ export default function Navbar() {
                             }}
                           >
                             ADMIN
+                          </span>
+                        ) : Boolean(usuario.esMedico) ? (
+                          <span
+                            style={{
+                              fontSize: 9,
+                              fontWeight: 900,
+                              padding: "1px 5px",
+                              borderRadius: 4,
+                              background: "#e0f2fe",
+                              color: "#0369a1",
+                              letterSpacing: "0.5px",
+                            }}
+                          >
+                            MÉDICO
                           </span>
                         ) : null}
                       </div>
@@ -501,23 +511,9 @@ export default function Navbar() {
                 style={{ borderRadius: "50%", objectFit: "cover" }}
               />
             </div>
-            <div>
-              <span
-                style={{
-                  display: "block",
-                  fontSize: 9.5,
-                  fontWeight: 800,
-                  color: "#fde047",
-                  letterSpacing: "0.5px",
-                  textTransform: "uppercase",
-                }}
-              >
-                COOPERATIVA ELÉCTRICA
-              </span>
-              <strong style={{ fontSize: 13.5, color: "#ffffff", letterSpacing: "-0.2px", lineHeight: 1.2 }}>
-                Servicios Sociales
-              </strong>
-            </div>
+            <strong style={{ fontSize: 15, color: "#ffffff", letterSpacing: "-0.2px", lineHeight: 1.2 }}>
+              Servicios Sociales
+            </strong>
           </div>
 
           <button
@@ -714,7 +710,7 @@ export default function Navbar() {
             Navegación
           </span>
 
-          {/* 1. SOLICITAR VIAJE */}
+          {/* 1. SERVICIOS */}
           <Link
             href="/"
             onClick={() => setMenuAbierto(false)}
@@ -730,15 +726,15 @@ export default function Navbar() {
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
             </svg>
             <div>
-              <div style={{ lineHeight: 1.2 }}>Solicitar Viaje</div>
+              <div style={{ lineHeight: 1.2 }}>Servicios</div>
               <span style={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>
-                Reservar turnos y traslados
+                Elegir servicio para sacar turno
               </span>
             </div>
           </Link>
@@ -797,6 +793,37 @@ export default function Navbar() {
                 <div style={{ lineHeight: 1.2 }}>Mi Perfil</div>
                 <span style={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>
                   Datos de afiliado y contacto
+                </span>
+              </div>
+            </Link>
+          )}
+
+          {/* 4. PANEL MÉDICO — EXCLUSIVO PARA MÉDICOS (Y SUPERADMIN) */}
+          {(Boolean(usuario?.esMedico) || Boolean(usuario?.esSuperadmin)) && (
+            <Link
+              href="/medico"
+              onClick={() => setMenuAbierto(false)}
+              className={`drawer-nav-item ${esRutaActiva("/medico") ? "active" : ""}`}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                <line x1="16" y1="2" x2="16" y2="6" />
+                <line x1="8" y1="2" x2="8" y2="6" />
+                <line x1="3" y1="10" x2="21" y2="10" />
+              </svg>
+              <div>
+                <div style={{ lineHeight: 1.2 }}>Panel Médico</div>
+                <span style={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>
+                  Mi agenda y turnos disponibles
                 </span>
               </div>
             </Link>

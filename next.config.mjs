@@ -42,7 +42,7 @@ const nextConfig = {
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com",
               "img-src 'self' data: blob: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://unpkg.com https://cdnjs.cloudflare.com https://lh3.googleusercontent.com https://*.googleusercontent.com",
               "font-src 'self' https://fonts.gstatic.com data:",
-              "connect-src 'self' https://*.tile.openstreetmap.org https://router.project-osrm.org https://nominatim.openstreetmap.org https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com",
+              `connect-src 'self'${isProd ? "" : " ws: wss:"} https://*.tile.openstreetmap.org https://router.project-osrm.org https://nominatim.openstreetmap.org https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://unpkg.com https://cdnjs.cloudflare.com`,
               "worker-src 'self' blob:",
               "child-src 'self' blob:",
               "frame-src 'self' https://accounts.google.com",

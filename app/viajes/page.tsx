@@ -7,7 +7,7 @@ export default function ViajesRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    router.replace("/");
+    router.replace("/traslados");
   }, [router]);
 
   return null;

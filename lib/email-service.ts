@@ -679,3 +679,204 @@ export async function enviarMailRechazoTurno(
     return { ok: false, error: err?.message || "Fallo en el servidor SMTP de Gmail." };
   }
 }
+
+export interface DatosMailTurnoMedico {
+  destinoEmail: string;
+  tipoNotificacion: "APROBADO" | "RECHAZADO" | "REASIGNADO";
+  nombrePaciente: string;
+  dniPaciente?: string;
+  nroUsuarioPaciente?: string;
+  especialidad: string;
+  nombreMedico: string;
+  nombreMedicoAnterior?: string;
+  fecha: string;
+  hora: string;
+  motivo?: string;
+}
+
+/**
+ * Envía correo institucional por Gmail al paciente cuando un turno médico es
+ * aprobado, rechazado o reasignado a otro especialista de la misma rama.
+ */
+export async function enviarMailTurnoMedicoEstado(
+  datos: DatosMailTurnoMedico
+): Promise<{ ok: boolean; simulado?: boolean; error?: string }> {
+  const {
+    destinoEmail,
+    tipoNotificacion,
+    nombrePaciente,
+    dniPaciente,
+    nroUsuarioPaciente,
+    especialidad,
+    nombreMedico,
+    nombreMedicoAnterior,
+    fecha,
+    hora,
+    motivo,
+  } = datos;
+
+  if (!destinoEmail || !destinoEmail.includes("@")) {
+    return { ok: false, error: "El paciente no tiene un correo electrónico válido registrado." };
+  }
+
+  const sNombre = escapeHtml(nombrePaciente || "Paciente");
+  const sDni = escapeHtml(dniPaciente || "No informado");
+  const sNro = escapeHtml(nroUsuarioPaciente || "No informado");
+  const sEsp = escapeHtml(especialidad);
+  const sMed = escapeHtml(nombreMedico);
+  const sMedAnt = nombreMedicoAnterior ? escapeHtml(nombreMedicoAnterior) : "";
+  const sFecha = escapeHtml(fecha);
+  const sHora = escapeHtml(hora);
+  const sMotivo = escapeHtml(motivo || "");
+
+  const config =
+    tipoNotificacion === "APROBADO"
+      ? {
+          asunto: `Turno Confirmado (${especialidad}) | Servicios Sociales CEZ`,
+          headerBg: "linear-gradient(135deg, #134e2c 0%, #1e7040 100%)",
+          badgeBg: "#dcfce7",
+          badgeColor: "#14532d",
+          badgeBorder: "#86efac",
+          badgeText: "TURNO APROBADO",
+          titulo: "Su turno médico ha sido confirmado",
+          intro: `Estimado/a <strong>${sNombre}</strong>, le informamos que su orden médica fue verificada y su turno de <strong>${sEsp}</strong> ha quedado <strong>aprobado</strong>.`,
+        }
+      : tipoNotificacion === "RECHAZADO"
+        ? {
+            asunto: `Actualización de Turno (${especialidad}) | Servicios Sociales CEZ`,
+            headerBg: "linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%)",
+            badgeBg: "#fee2e2",
+            badgeColor: "#991b1b",
+            badgeBorder: "#fca5a5",
+            badgeText: "TURNO NO APROBADO",
+            titulo: "Su solicitud de turno no pudo ser aprobada",
+            intro: `Estimado/a <strong>${sNombre}</strong>, le informamos que su solicitud de turno para <strong>${sEsp}</strong> no pudo ser confirmada en esta oportunidad.`,
+          }
+        : {
+            asunto: `Cambio de Profesional en su Turno (${especialidad}) | Servicios Sociales CEZ`,
+            headerBg: "linear-gradient(135deg, #1e3a5f 0%, #2c5282 100%)",
+            badgeBg: "#dbeafe",
+            badgeColor: "#1e40af",
+            badgeBorder: "#93c5fd",
+            badgeText: "PROFESIONAL REASIGNADO",
+            titulo: "Se actualizó el profesional asignado a su turno",
+            intro: `Estimado/a <strong>${sNombre}</strong>, le informamos que su turno de <strong>${sEsp}</strong> fue reasignado a otro profesional de la misma especialidad para garantizar su atención.`,
+          };
+
+  const html = `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(config.titulo)}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;">
+  <div style="width:100%;background-color:#f1f5f9;padding:28px 12px;box-sizing:border-box;">
+    <div style="max-width:600px;margin:0 auto;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
+      <div style="background:${config.headerBg};padding:24px 28px;color:#ffffff;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr>
+            <td width="64" valign="middle">
+              <img src="cid:logo_cooperativa" alt="CEZ" width="52" height="52" style="border-radius:50%;background:#ffffff;padding:2px;display:block;object-fit:cover;" />
+            </td>
+            <td valign="middle" style="padding-left:12px;">
+              <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.8px;opacity:0.9;font-weight:700;">Cooperativa Eléctrica de Zárate</div>
+              <div style="font-size:19px;font-weight:800;margin-top:2px;">Servicios Sociales · Turnos Médicos</div>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="padding:28px;font-size:15px;line-height:1.6;color:#334155;">
+        <span style="display:inline-block;background:${config.badgeBg};color:${config.badgeColor};border:1px solid ${config.badgeBorder};font-size:11px;font-weight:800;letter-spacing:0.7px;padding:4px 12px;border-radius:999px;margin-bottom:14px;">
+          ${config.badgeText}
+        </span>
+
+        <h1 style="margin:0 0 12px;font-size:20px;color:#0f172a;">${config.titulo}</h1>
+        <p style="margin:0 0 18px;">${config.intro}</p>
+
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:18px 0;">
+          <tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;width:40%;">Especialidad</td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">${sEsp}</td>
+          </tr>
+          ${
+            sMedAnt
+              ? `<tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Profesional anterior</td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;text-decoration:line-through;">${sMedAnt}</td>
+          </tr>`
+              : ""
+          }
+          <tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Profesional</td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">${sMed}</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Fecha y horario</td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">${sFecha} · ${sHora} hs</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#64748b;font-weight:600;">Paciente / DNI</td>
+            <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;color:#0f172a;font-weight:700;">${sNombre} (DNI ${sDni})</td>
+          </tr>
+          <tr>
+            <td style="padding:10px 16px;color:#64748b;font-weight:600;">N° de usuario</td>
+            <td style="padding:10px 16px;color:#0f172a;font-weight:700;">${sNro}</td>
+          </tr>
+        </table>
+
+        ${
+          sMotivo
+            ? `<div style="margin:16px 0;padding:14px 16px;border-radius:10px;background:${
+                tipoNotificacion === "RECHAZADO" ? "#fef2f2" : "#eff6ff"
+              };border:1px solid ${
+                tipoNotificacion === "RECHAZADO" ? "#fecaca" : "#bfdbfe"
+              };color:${tipoNotificacion === "RECHAZADO" ? "#991b1b" : "#1e3a8a"};font-size:14px;">
+                <strong>${tipoNotificacion === "RECHAZADO" ? "Motivo:" : "Observación:"}</strong> ${sMotivo}
+              </div>`
+            : ""
+        }
+
+        <p style="margin:20px 0 0;font-size:14px;color:#475569;">
+          Puede consultar el estado actualizado de sus turnos en cualquier momento desde la sección <strong>Mis Turnos</strong> del portal.<br><br>
+          Atentamente,<br>
+          <strong style="color:#0f172a;">Equipo de Servicios Sociales</strong><br>
+          Cooperativa de Electricidad y Servicios Anexos de Zárate
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
+
+  const transporter = obtenerTransporter();
+  const attachments = obtenerAdjuntoLogo();
+
+  if (!transporter) {
+    console.log("------------------------------------------------------------");
+    console.log(`[EMAIL SIMULADO TURNO MÉDICO: ${tipoNotificacion}] Para: ${destinoEmail}`);
+    console.log(`Paciente: ${nombrePaciente} | Especialidad: ${especialidad} | Profesional: ${nombreMedico}`);
+    console.log(`Fecha: ${fecha} ${hora} hs ${motivo ? `| Motivo: ${motivo}` : ""}`);
+    console.log("------------------------------------------------------------");
+    return { ok: true, simulado: true };
+  }
+
+  try {
+    const { user: cleanRemitente } = obtenerCredencialesGmail();
+    const remitente = cleanRemitente || "servicios.sociales@cooperativazarate.com.ar";
+    await transporter.sendMail({
+      from: `"Servicios Sociales - Cooperativa Zárate" <${remitente}>`,
+      to: destinoEmail,
+      subject: config.asunto,
+      html,
+      attachments,
+    });
+    return { ok: true, simulado: false };
+  } catch (err: any) {
+    console.error("Error al enviar email de turno médico:", err);
+    return { ok: false, error: err?.message || "Fallo en el servidor SMTP de Gmail." };
+  }
+}

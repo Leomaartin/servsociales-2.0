@@ -4,7 +4,6 @@ import "./globals.css";
 import Navbar from "../components/navbar";
 import Footer from "../components/footer";
 import NotificacionesGlobales from "../components/notificaciones-globales";
-import PwaInstall from "../components/pwa-install";
 import ScrollAnimations from "../components/scroll-animations";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -21,7 +20,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: "Servicios Sociales — Cooperativa",
-  description: "Sistema de gestión de viajes y traslados",
+  description: "Portal de turnos, servicios sociales y traslados",
   applicationName: "CEZ Sociales",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -57,7 +56,6 @@ export default function RootLayout({
       >
         <Navbar />
         <NotificacionesGlobales />
-        <PwaInstall />
         <ScrollAnimations />
         <div style={{ flex: 1, width: "100%" }}>{children}</div>
         <Footer />

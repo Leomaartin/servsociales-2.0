@@ -760,13 +760,14 @@ export async function obtenerEstadoGeneral(options?: {
       const uGmail = (u.gmail || "").trim();
       const rolRaw = typeof u.rol === "string" ? u.rol.trim().toLowerCase() : "";
       const rol: RolUsuario =
-        rolRaw === "super" || rolRaw === "admin" || rolRaw === "comun"
+        rolRaw === "super" || rolRaw === "admin" || rolRaw === "medico" || rolRaw === "comun"
           ? (rolRaw as RolUsuario)
           : uGmail.toLowerCase() === emailAdminInicial
             ? "super"
             : "comun";
       const esSuper = rol === "super";
       const esAdmin = rol === "admin" || esSuper;
+      const esMedico = rol === "medico";
       return {
         id: u.id,
         nombre: u.nombre,
@@ -781,6 +782,7 @@ export async function obtenerEstadoGeneral(options?: {
         passwordHash: u.passwordHash || null,
         googleId: u.googleId || null,
         rol,
+        esMedico,
         esAdmin,
         esSuperadmin: esSuper,
         createdAt: u.createdAt,
@@ -1078,6 +1080,7 @@ export async function loginConGoogleDB(input: {
         foto: input.foto ?? existente.foto ?? null,
         googleId: cleanGoogleId ?? existente.googleId ?? null,
         rol: rolFinal,
+        esMedico: rolFinal === "medico",
         esAdmin: rolFinal === "admin" || rolFinal === "super",
         esSuperadmin: rolFinal === "super",
       };
@@ -1424,6 +1427,7 @@ export async function autenticarUsuarioCredencial(input: {
   const rolFinal: RolUsuario = usuarioDb?.rol || "comun";
   const esSuperadmin = rolFinal === "super" || Boolean(usuarioDb?.esSuperadmin);
   const esAdmin = esSuperadmin || rolFinal === "admin" || Boolean(usuarioDb?.esAdmin);
+  const esMedico = !esSuperadmin && !esAdmin && (rolFinal === "medico" || Boolean(usuarioDb?.esMedico));
 
   return {
     ok: true,
@@ -1437,6 +1441,7 @@ export async function autenticarUsuarioCredencial(input: {
       foto: usuarioDb?.foto || cred.foto || null,
       googleId: usuarioDb?.googleId || null,
       rol: rolFinal,
+      esMedico,
       esAdmin,
       esSuperadmin,
     },
@@ -1660,8 +1665,8 @@ export async function cambiarRolUsuarioDB(params: {
   try {
     cargarStoresDesdeDisco();
     const { usuarioId, nuevoRol } = params;
-    if (!["comun", "admin", "super"].includes(nuevoRol)) {
-      return { ok: false, error: "Rol inválido. Los roles permitidos son: comun, admin, super." };
+    if (!["comun", "medico", "admin", "super"].includes(nuevoRol)) {
+      return { ok: false, error: "Rol inválido. Los roles permitidos son: comun, medico, admin, super." };
     }
 
     let actualizadoEnDb = false;
@@ -1679,6 +1684,7 @@ export async function cambiarRolUsuarioDB(params: {
     const u = store.usuarios.find((user) => user.id === usuarioId);
     if (u) {
       u.rol = nuevoRol;
+      u.esMedico = nuevoRol === "medico";
       u.esAdmin = nuevoRol === "admin" || nuevoRol === "super";
       u.esSuperadmin = nuevoRol === "super";
     }

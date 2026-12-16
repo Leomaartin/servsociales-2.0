@@ -98,3 +98,29 @@ model ViajeRealizado {
   transporteTipo   String
   viajeDiarioId    Int?
 }
+
+model Medico {
+  id                Int               @id(map: "Medico_pkey") @default(autoincrement())
+  usuarioId         Int?              @unique(map: "Medico_usuarioId_key")
+  tipoMedico        String
+  nombre            String
+  horario           String            @default("")
+  foto              String            @default("")
+  descripcion       String            @default("")
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @default(now())
+  turnosDisponibles TurnoDisponible[]
+}
+
+model TurnoDisponible {
+  id        Int      @id(map: "TurnoDisponible_pkey") @default(autoincrement())
+  tipo      String
+  idMedico  Int
+  dias      String
+  horarios  String
+  createdAt DateTime @default(now())
+  medico    Medico   @relation(fields: [idMedico], references: [id], onDelete: Cascade, map: "TurnoDisponible_idMedico_fkey")
+
+  @@index([idMedico], name: "TurnoDisponible_idMedico_idx")
+  @@index([tipo], name: "TurnoDisponible_tipo_idx")
+}

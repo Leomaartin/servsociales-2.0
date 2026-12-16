@@ -17,7 +17,11 @@ const SLIDES: SlideInfo[] = [
 
 const DURACION_SLIDE = 5000;
 
-export default function BannerAnimado() {
+interface BannerAnimadoProps {
+  tituloOverlay?: string;
+}
+
+export default function BannerAnimado({ tituloOverlay }: BannerAnimadoProps = {}) {
   const [actual, setActual] = useState(0);
   const [pausado, setPausado] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
@@ -49,7 +53,7 @@ export default function BannerAnimado() {
       style={{
         position: "relative",
         width: "100%",
-        maxWidth: 1100,
+        maxWidth: 1240,
         margin: "0 auto 30px",
         height: 440,
         borderRadius: 22,
@@ -142,7 +146,7 @@ export default function BannerAnimado() {
       })}
 
       {/* SUTIL VIÑETA OSCURA DECORATIVA PARA CONTRASTE EN FOTOS */}
-      {SLIDES[actual]?.fit !== "contain" && (
+      {!tituloOverlay && SLIDES[actual]?.fit !== "contain" && (
         <div
           style={{
             position: "absolute",
@@ -152,6 +156,61 @@ export default function BannerAnimado() {
             pointerEvents: "none",
           }}
         />
+      )}
+
+      {/* OVERLAY DE BIENVENIDA LEGIBLE SOBRE EL CARRUSEL */}
+      {tituloOverlay && (
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            zIndex: 3,
+            pointerEvents: "none",
+            background:
+              "linear-gradient(180deg, rgba(10, 32, 24, 0.42) 0%, rgba(10, 32, 24, 0.58) 55%, rgba(10, 32, 24, 0.78) 100%)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "24px 64px 48px",
+            textAlign: "center",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 820,
+              padding: "18px 28px",
+              borderRadius: 18,
+              background: "rgba(12, 36, 26, 0.42)",
+              backdropFilter: "blur(6px)",
+              WebkitBackdropFilter: "blur(6px)",
+              border: "1px solid rgba(255, 255, 255, 0.2)",
+              boxShadow: "0 14px 36px rgba(0, 0, 0, 0.28)",
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 3.5,
+                borderRadius: 999,
+                background: "#fde047",
+                margin: "0 auto 12px",
+              }}
+            />
+            <p
+              style={{
+                margin: 0,
+                color: "#ffffff",
+                fontSize: "clamp(18px, 2.7vw, 31px)",
+                fontWeight: 800,
+                lineHeight: 1.26,
+                letterSpacing: "-0.35px",
+                textShadow: "0 2px 14px rgba(0, 0, 0, 0.45)",
+              }}
+            >
+              {tituloOverlay}
+            </p>
+          </div>
+        </div>
       )}
 
       {/* FLECHAS DE NAVEGACIÓN DISCRETAS */}

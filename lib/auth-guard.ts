@@ -3,7 +3,7 @@ import { getSessionFromRequest, esSuperadminEmail, type SessionUser } from "./au
 import { obtenerEstadoGeneral, normalizarDni, esCuentaGoogle } from "./db-service";
 import type { UsuarioItem } from "./store";
 
-export type NivelAcceso = "admin" | "super";
+export type NivelAcceso = "medico" | "admin" | "super";
 
 export interface ResultadoAcceso {
   ok: boolean;
@@ -12,6 +12,7 @@ export interface ResultadoAcceso {
   session?: SessionUser;
   usuarioDb?: UsuarioItem;
   estado?: Awaited<ReturnType<typeof obtenerEstadoGeneral>>;
+  esMedico: boolean;
   esAdmin: boolean;
   esSuper: boolean;
 }
@@ -29,18 +30,22 @@ export async function verificarAccesoEnBD(
     return {
       ok: false,
       status: 401,
+      esMedico: false,
       esAdmin: false,
       esSuper: false,
       error:
         nivel === "super"
           ? "No autenticado. Se requieren credenciales de Superadministrador."
-          : "No autenticado. Inicie sesión para acceder a las funciones administrativas.",
+          : nivel === "medico"
+            ? "No autenticado. Inicie sesión con una cuenta de Médico."
+            : "No autenticado. Inicie sesión para acceder a las funciones administrativas.",
     };
   }
 
   const estado = await obtenerEstadoGeneral({ sinAutoFinalizar: true });
   const sessionEmail = (session.email || "").toLowerCase().trim();
   const sessionDni = normalizarDni(session.dni);
+  const sessionNro = (session.nroUsuario || "").trim().toLowerCase();
   const sesionEsGoogle = Boolean(session.sub);
 
   const usuarioDb =
@@ -48,9 +53,14 @@ export async function verificarAccesoEnBD(
     (!sesionEsGoogle && sessionDni.length >= 6
       ? estado.usuarios.find((u) => !esCuentaGoogle(u) && normalizarDni(u.dni) === sessionDni)
       : undefined) ||
-    (sesionEsGoogle && sessionEmail.length > 0
+    (!sesionEsGoogle && sessionNro.length > 0
       ? estado.usuarios.find(
-          (u) => esCuentaGoogle(u) && (u.gmail || "").toLowerCase().trim() === sessionEmail
+          (u) => !esCuentaGoogle(u) && (u.nroUsuario || "").trim().toLowerCase() === sessionNro
+        )
+      : undefined) ||
+    (sessionEmail.length > 0
+      ? estado.usuarios.find(
+          (u) => (u.gmail || "").toLowerCase().trim() === sessionEmail
         )
       : undefined);
 
@@ -78,10 +88,15 @@ export async function verificarAccesoEnBD(
       : sesionEsGoogle &&
         estado.usuariosAdmin.some((a) => (a.gmail || "").toLowerCase().trim() === sessionEmail));
 
+  const esMedico = usuarioDb
+    ? usuarioDb.rol === "medico" || Boolean(usuarioDb.esMedico)
+    : Boolean(session.esMedico);
+
   if (nivel === "super" && !esSuper) {
     return {
       ok: false,
       status: 403,
+      esMedico,
       esAdmin,
       esSuper: false,
       error: "Acceso denegado. Se requieren permisos exclusivos de Superadministrador.",
@@ -92,9 +107,21 @@ export async function verificarAccesoEnBD(
     return {
       ok: false,
       status: 403,
+      esMedico,
       esAdmin: false,
       esSuper: false,
       error: "Acceso denegado. Se requieren privilegios de administrador.",
+    };
+  }
+
+  if (nivel === "medico" && !esMedico && !esSuper) {
+    return {
+      ok: false,
+      status: 403,
+      esMedico: false,
+      esAdmin,
+      esSuper: false,
+      error: "Acceso denegado. Esta sección es exclusiva para cuentas con rol Médico asignado desde Roles.",
     };
   }
 
@@ -104,6 +131,7 @@ export async function verificarAccesoEnBD(
     session,
     usuarioDb,
     estado,
+    esMedico,
     esAdmin,
     esSuper,
   };

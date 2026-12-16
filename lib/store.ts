@@ -1,4 +1,4 @@
-export type RolUsuario = "comun" | "admin" | "super";
+export type RolUsuario = "comun" | "medico" | "admin" | "super";
 
 export interface UsuarioItem {
   id: number;
@@ -17,6 +17,7 @@ export interface UsuarioItem {
   createdAt?: string | Date;
   updatedAt?: string | Date;
   esGoogle?: boolean;
+  esMedico?: boolean;
   esAdmin?: boolean;
   esSuperadmin?: boolean;
 }

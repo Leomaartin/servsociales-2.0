@@ -13,6 +13,7 @@ interface UsuarioSuper {
   foto: string | null;
   metodoRegistro: string;
   esGoogle: boolean;
+  esMedico?: boolean;
   esAdmin: boolean;
   esSuperadmin?: boolean;
   rol: string;
@@ -84,7 +85,7 @@ export default function ModuloUsuariosViajesAdmin() {
 
   // Filtros de usuarios
   const [busquedaUsuario, setBusquedaUsuario] = useState("");
-  const [filtroTipoUsuario, setFiltroTipoUsuario] = useState<"todos" | "google" | "credenciales" | "admins">("todos");
+  const [filtroTipoUsuario, setFiltroTipoUsuario] = useState<"todos" | "google" | "credenciales" | "admins" | "medicos">("todos");
   const [usuarioDetalle, setUsuarioDetalle] = useState<UsuarioSuper | null>(null);
 
   // Filtros de viajes
@@ -118,7 +119,7 @@ export default function ModuloUsuariosViajesAdmin() {
     }
   }
 
-  const handleCambiarRol = async (usuarioId: number, nuevoRol: "comun" | "admin" | "super") => {
+  const handleCambiarRol = async (usuarioId: number, nuevoRol: "comun" | "medico" | "admin" | "super") => {
     try {
       const res = await fetch("/api/superadmin", {
         method: "POST",
@@ -132,6 +133,7 @@ export default function ModuloUsuariosViajesAdmin() {
               ? {
                 ...u,
                 rol: nuevoRol,
+                esMedico: nuevoRol === "medico",
                 esAdmin: nuevoRol === "admin" || nuevoRol === "super",
                 esSuperadmin: nuevoRol === "super",
               }
@@ -217,6 +219,7 @@ export default function ModuloUsuariosViajesAdmin() {
     if (filtroTipoUsuario === "google" && !u.esGoogle) return false;
     if (filtroTipoUsuario === "credenciales" && u.esGoogle) return false;
     if (filtroTipoUsuario === "admins" && !u.esAdmin) return false;
+    if (filtroTipoUsuario === "medicos" && u.rol !== "medico" && !u.esMedico) return false;
 
     return true;
   });
@@ -636,6 +639,7 @@ export default function ModuloUsuariosViajesAdmin() {
                 <option value="google">Solo con Google OAuth</option>
                 <option value="credenciales">Solo con Email y Contraseña</option>
                 <option value="admins">Solo Administradores</option>
+                <option value="medicos">Solo Médicos</option>
               </select>
             </div>
 
@@ -781,9 +785,9 @@ export default function ModuloUsuariosViajesAdmin() {
                           </span>
 
                           <select
-                            value={u.rol || (u.esSuperadmin ? "super" : u.esAdmin ? "admin" : "comun")}
-                            onChange={(e) => handleCambiarRol(u.id, e.target.value as "comun" | "admin" | "super")}
-                            title="Cambiar rol en base de datos (comun, admin, super)"
+                            value={u.rol || (u.esSuperadmin ? "super" : u.esAdmin ? "admin" : u.esMedico ? "medico" : "comun")}
+                            onChange={(e) => handleCambiarRol(u.id, e.target.value as "comun" | "medico" | "admin" | "super")}
+                            title="Cambiar rol en base de datos (comun, medico, admin, super)"
                             style={{
                               fontSize: 11,
                               fontWeight: 800,
@@ -797,22 +801,29 @@ export default function ModuloUsuariosViajesAdmin() {
                                   ? "#f3e8ff"
                                   : (u.rol === "admin" || u.esAdmin)
                                     ? "#fef08a"
-                                    : "#f8fafc",
+                                    : (u.rol === "medico" || u.esMedico)
+                                      ? "#e0f2fe"
+                                      : "#f8fafc",
                               color:
                                 (u.rol === "super" || u.esSuperadmin)
                                   ? "#6b21a8"
                                   : (u.rol === "admin" || u.esAdmin)
                                     ? "#854d0e"
-                                    : "#475569",
+                                    : (u.rol === "medico" || u.esMedico)
+                                      ? "#0369a1"
+                                      : "#475569",
                               borderColor:
                                 (u.rol === "super" || u.esSuperadmin)
                                   ? "#d8b4fe"
                                   : (u.rol === "admin" || u.esAdmin)
                                     ? "#fde047"
-                                    : "#cbd5e1",
+                                    : (u.rol === "medico" || u.esMedico)
+                                      ? "#7dd3fc"
+                                      : "#cbd5e1",
                             }}
                           >
                             <option value="comun">👤 Común</option>
+                            <option value="medico">🩺 Médico</option>
                             <option value="admin">⭐ Admin</option>
                             <option value="super">👑 Super</option>
                           </select>

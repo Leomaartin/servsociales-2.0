@@ -121,9 +121,9 @@ export default function NotificacionesGlobales() {
   };
 
   // Función principal de sondeo (polling de estado)
-  const verificarNovedades = useCallback(async () => {
+  const verificarNovedades = useCallback(async (signal?: AbortSignal) => {
     try {
-      const res = await fetch("/api/notificaciones");
+      const res = await fetch("/api/notificaciones", { signal, cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
       if (!data.authenticated || !Array.isArray(data.turnos)) return;
@@ -187,25 +187,28 @@ export default function NotificacionesGlobales() {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevosEstados));
       } catch { }
-    } catch (err) {
-      console.warn("[Notificaciones] Error en sondeo:", err);
+    } catch (err: any) {
+      // Ignorar cancelaciones normales al recargar la página o cambiar de pestaña
+      if (err?.name === "AbortError") return;
     }
   }, [dispararNotificacionSistema, agregarToast]);
 
   // Sondeo continuo cada 10 segundos y al reactivar la pestaña
   useEffect(() => {
-    verificarNovedades();
-    const interval = setInterval(verificarNovedades, INTERVALO_POLLING_MS);
+    const controller = new AbortController();
+    verificarNovedades(controller.signal);
+    const interval = setInterval(() => verificarNovedades(controller.signal), INTERVALO_POLLING_MS);
 
     const onVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        verificarNovedades();
+        verificarNovedades(controller.signal);
       }
     };
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", onVisibilityChange);
 
     return () => {
+      controller.abort();
       clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", onVisibilityChange);

@@ -46,7 +46,12 @@ export async function POST(req: NextRequest) {
       res.user.rol === "admin" ||
       Boolean(res.user.esAdmin);
 
-    const rolFinal = esSuperadmin ? "super" : esAdmin ? "admin" : "comun";
+    const esMedico =
+      !esSuperadmin &&
+      !esAdmin &&
+      (res.user.rol === "medico" || Boolean(res.user.esMedico));
+
+    const rolFinal = esSuperadmin ? "super" : esAdmin ? "admin" : esMedico ? "medico" : "comun";
 
     const sessionToken = await signSessionToken({
       id: res.user.id,
@@ -54,13 +59,14 @@ export async function POST(req: NextRequest) {
       name: res.user.nombre,
       dni: res.user.dni || null,
       nroUsuario: res.user.nroUsuario || null,
-      role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : "cliente",
+      role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : esMedico ? "medico" : "cliente",
+      esMedico,
       esAdmin,
       esSuperadmin,
     });
 
     const safeFrom = from ? sanitizeInternalRedirectUrl(String(from), "/mis-turnos") : "/mis-turnos";
-    const defaultRedirect = esSuperadmin ? "/monitoreo" : esAdmin ? "/admin" : safeFrom;
+    const defaultRedirect = esSuperadmin ? "/monitoreo" : esAdmin ? "/admin" : esMedico ? "/medico" : safeFrom;
 
     const response = NextResponse.json({
       ok: true,
@@ -71,7 +77,8 @@ export async function POST(req: NextRequest) {
         nroUsuario: res.user.nroUsuario || null,
         gmail: res.user.gmail || "",
         rol: rolFinal,
-        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : "cliente",
+        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : esMedico ? "medico" : "cliente",
+        esMedico,
         esAdmin,
         esSuperadmin,
       },

@@ -1,5 +1,5 @@
 // Service Worker para PWA y Notificaciones de Servicios Sociales - Cooperativa Eléctrica de Zárate
-const CACHE_NAME = "cez-servicios-sociales-v2";
+const CACHE_NAME = "cez-servicios-sociales-v3";
 const STATIC_ASSETS = [
   "/manifest.json",
   "/icon-192.png",
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/webpack-hmr")) {
+  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/_next/")) {
     return;
   }
 

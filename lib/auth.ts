@@ -8,6 +8,7 @@ export interface SessionUser {
   picture?: string;
   sub?: string;
   role?: string;
+  esMedico?: boolean;
   esAdmin?: boolean;
   esSuperadmin?: boolean;
   nroUsuario?: string | null;

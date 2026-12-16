@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
 import MapaGoogle from "../../components/mapa-google";
+import SelectorAreaGrande, { type AreaGestion } from "../../components/selector-area-grande";
 import { formatearPuntoPartida } from "../../lib/geo-utils";
 import type {
   OrdenItem,
@@ -59,6 +60,27 @@ export default function MisTurnosPage() {
   const [transportes, setTransportes] = useState<TransporteItem[]>([]);
   const [viajesDiarios, setViajesDiarios] = useState<ViajeDiarioItem[]>([]);
   const [ordenes, setOrdenes] = useState<OrdenItem[]>([]);
+  const [turnosMedicos, setTurnosMedicos] = useState<
+    Array<{
+      id: number;
+      tipo: string;
+      nombreMedico?: string;
+      fecha: string;
+      hora: string;
+      estado: string;
+      motivoRechazo?: string;
+      ordenMedica?: string;
+    }>
+  >([]);
+  const [seccionActiva, setSeccionActiva] = useState<AreaGestion | null>(null);
+  const [especialidadTurnoActiva, setEspecialidadTurnoActiva] = useState<string>("TODAS");
+  const [ordenMedicaModal, setOrdenMedicaModal] = useState<{
+    tipo: string;
+    medico: string;
+    fecha: string;
+    hora: string;
+    imagen: string;
+  } | null>(null);
   const [cargando, setCargando] = useState(true);
   const [horaActualTicker, setHoraActualTicker] = useState<number>(Date.now());
 
@@ -158,8 +180,10 @@ export default function MisTurnosPage() {
       if (turnosRes.ok) {
         const turnosData = await turnosRes.json();
         setOrdenes(turnosData.ordenes || []);
+        setTurnosMedicos(turnosData.turnosMedicos || []);
       } else {
         setOrdenes([]);
+        setTurnosMedicos([]);
       }
     } finally {
       setCargando(false);
@@ -242,6 +266,405 @@ export default function MisTurnosPage() {
     <main
       style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 18px 54px" }}
     >
+      {/* SELECTOR EN GRANDE AL ENTRAR A MIS TURNOS */}
+      {usuario && seccionActiva === null && (
+        <SelectorAreaGrande
+          titulo="Mis Turnos y Gestiones"
+          subtitulo="Elegí qué sección querés consultar."
+          onSelect={(area) => setSeccionActiva(area)}
+          contadores={{
+            traslados: ordenes.length,
+            turnos: turnosMedicos.length,
+          }}
+          descripciones={{
+            traslados: "Consultá tus traslados confirmados, pendientes y recorridos programados.",
+            turnos: "Revisá el estado de tus turnos médicos y las órdenes enviadas.",
+            sepelio: "Consultá tus gestiones y solicitudes de Servicio de Sepelio.",
+          }}
+        />
+      )}
+
+      {/* BARRA SUPERIOR CUANDO YA SE ELIGIÓ UNA SECCIÓN */}
+      {usuario && seccionActiva !== null && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            marginBottom: 22,
+            padding: "14px 18px",
+            borderRadius: 18,
+            background: "#ffffff",
+            border: "1px solid #dce6df",
+            boxShadow: "0 6px 18px rgba(15, 45, 58, 0.04)",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setSeccionActiva(null)}
+            style={{
+              padding: "7px 14px",
+              borderRadius: 999,
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              color: "#1e293b",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+            }}
+          >
+            ← Volver a elegir sección
+          </button>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {[
+              { key: "TRASLADOS" as const, label: `Traslados (${ordenes.length})`, accent: "#3679A8" },
+              { key: "TURNOS" as const, label: `Turnos Médicos (${turnosMedicos.length})`, accent: "#4C738F" },
+              { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
+            ].map((tab) => {
+              const active = seccionActiva === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setSeccionActiva(tab.key)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 999,
+                    border: active ? `1.5px solid ${tab.accent}` : "1px solid #cbd5e1",
+                    background: active ? tab.accent : "#f8fafc",
+                    color: active ? "#ffffff" : "#1e293b",
+                    fontWeight: 800,
+                    fontSize: 13.5,
+                    cursor: "pointer",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* MODAL PARA VER ORDEN MÉDICA PROPIA */}
+      {ordenMedicaModal && (
+        <div
+          onClick={() => setOrdenMedicaModal(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 2100,
+            background: "rgba(15, 23, 42, 0.65)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 18,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              borderRadius: 20,
+              padding: 20,
+              maxWidth: 540,
+              width: "100%",
+              boxShadow: "0 20px 50px rgba(0,0,0,0.3)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <strong style={{ fontSize: 15.5, color: "#1e293b" }}>
+                Orden médica · {ordenMedicaModal.tipo} ({ordenMedicaModal.fecha} {ordenMedicaModal.hora} hs)
+              </strong>
+              <button
+                type="button"
+                onClick={() => setOrdenMedicaModal(null)}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: "50%",
+                  border: "1px solid #cbd5e1",
+                  background: "#f8fafc",
+                  cursor: "pointer",
+                  fontWeight: 800,
+                }}
+              >
+                ✕
+              </button>
+            </div>
+            <img
+              src={ordenMedicaModal.imagen}
+              alt="Orden médica adjunta"
+              style={{
+                width: "100%",
+                maxHeight: "68vh",
+                objectFit: "contain",
+                borderRadius: 12,
+                border: "1px solid #e2e8f0",
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* SECCIÓN 2: MIS TURNOS MÉDICOS */}
+      {usuario && seccionActiva === "TURNOS" && (() => {
+        const especialidadesMisTurnos = [
+          { key: "Enfermeria", label: "Enfermería", accent: "#6FA395", deep: "#4B7A6E", soft: "#EAF3F0" },
+          { key: "Oftalmologia", label: "Oftalmología", accent: "#6F9AB8", deep: "#4C738F", soft: "#ECF2F7" },
+          { key: "Nutricion", label: "Nutrición", accent: "#8FA86C", deep: "#657B48", soft: "#F1F5EA" },
+          { key: "Kinesiología", label: "Kinesiología", accent: "#6BA3A1", deep: "#487B79", soft: "#EAF4F4" },
+          { key: "Psicologia", label: "Psicología", accent: "#9B83AE", deep: "#725C85", soft: "#F3EFF7" },
+          { key: "Fonoaudiología", label: "Fonoaudiología", accent: "#C7986E", deep: "#9C714A", soft: "#F8F2EB" },
+          { key: "Odontología", label: "Odontología", accent: "#74A4C0", deep: "#4E7C98", soft: "#EDF4F8" },
+        ];
+        const turnosFiltradosEsp =
+          especialidadTurnoActiva === "TODAS"
+            ? turnosMedicos
+            : turnosMedicos.filter((t) => t.tipo === especialidadTurnoActiva);
+
+        return (
+        <section
+          style={{
+            background: "#ffffff",
+            borderRadius: 20,
+            border: "1px solid #CEE0EC",
+            padding: "24px 22px",
+            boxShadow: "0 10px 26px rgba(15, 45, 58, 0.05)",
+          }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 16 }}>
+            <div>
+              <h1 style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 800, color: "#233E52" }}>
+                Mis Turnos Médicos
+              </h1>
+              <p style={{ margin: 0, fontSize: 13.5, color: "#475569" }}>
+                Seguí el estado de revisión de tus órdenes médicas y turnos confirmados por especialidad.
+              </p>
+            </div>
+            <Link
+              href="/turnos/oftalmologia"
+              style={{
+                padding: "9px 16px",
+                borderRadius: 12,
+                background: "#4C738F",
+                color: "#ffffff",
+                fontWeight: 800,
+                fontSize: 13,
+                textDecoration: "none",
+              }}
+            >
+              + Sacar turno médico
+            </Link>
+          </div>
+
+          {/* PESTAÑAS POR ESPECIALIDAD */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 8,
+              marginBottom: 18,
+              paddingBottom: 14,
+              borderBottom: "1px solid #e2e8f0",
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setEspecialidadTurnoActiva("TODAS")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 12,
+                border: especialidadTurnoActiva === "TODAS" ? "1.5px solid #233E52" : "1px solid #cbd5e1",
+                background: especialidadTurnoActiva === "TODAS" ? "#233E52" : "#ffffff",
+                color: especialidadTurnoActiva === "TODAS" ? "#ffffff" : "#334155",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              Todas ({turnosMedicos.length})
+            </button>
+
+            {especialidadesMisTurnos.map((esp) => {
+              const active = especialidadTurnoActiva === esp.key;
+              const cant = turnosMedicos.filter((t) => t.tipo === esp.key).length;
+              return (
+                <button
+                  key={esp.key}
+                  type="button"
+                  onClick={() => setEspecialidadTurnoActiva(esp.key)}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: 12,
+                    border: active ? `1.5px solid ${esp.deep}` : "1px solid #cbd5e1",
+                    background: active ? esp.accent : esp.soft,
+                    color: active ? "#ffffff" : esp.deep,
+                    fontWeight: 800,
+                    fontSize: 13,
+                    cursor: "pointer",
+                  }}
+                >
+                  {esp.label} ({cant})
+                </button>
+              );
+            })}
+          </div>
+
+          {turnosFiltradosEsp.length === 0 ? (
+            <div
+              style={{
+                padding: "28px 18px",
+                borderRadius: 14,
+                background: "#f8fafc",
+                border: "1px dashed #cbd5e1",
+                textAlign: "center",
+                color: "#64748b",
+                fontSize: 14,
+              }}
+            >
+              {especialidadTurnoActiva === "TODAS"
+                ? "Todavía no solicitaste ningún turno médico."
+                : `No tenés turnos registrados en ${especialidadTurnoActiva}.`}
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 12 }}>
+              {turnosFiltradosEsp.map((tm) => {
+                const esRev = tm.estado === "EN_REVISION";
+                const esAprob = tm.estado === "APROBADO" || tm.estado === "CONFIRMADO";
+                const badgeBg = esRev ? "#FEF3C7" : esAprob ? "#DCFCE7" : "#FEE2E2";
+                const badgeColor = esRev ? "#92400E" : esAprob ? "#166534" : "#991B1B";
+                const badgeText = esRev ? "EN REVISIÓN" : esAprob ? "APROBADO" : "RECHAZADO";
+
+                return (
+                  <div
+                    key={tm.id}
+                    style={{
+                      padding: "16px 18px",
+                      borderRadius: 16,
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      display: "flex",
+                      flexWrap: "wrap",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                        <span
+                          style={{
+                            padding: "3px 10px",
+                            borderRadius: 999,
+                            background: badgeBg,
+                            color: badgeColor,
+                            fontSize: 11,
+                            fontWeight: 900,
+                          }}
+                        >
+                          {badgeText}
+                        </span>
+                        <span
+                          style={{
+                            padding: "3px 10px",
+                            borderRadius: 999,
+                            background: "#ECF2F7",
+                            color: "#233E52",
+                            fontSize: 11.5,
+                            fontWeight: 800,
+                          }}
+                        >
+                          {tm.tipo}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
+                        {tm.nombreMedico || "Profesional"} · {tm.fecha} a las {tm.hora} hs
+                      </div>
+                      {tm.motivoRechazo && (
+                        <div style={{ fontSize: 13, color: "#991b1b", marginTop: 4, fontWeight: 600 }}>
+                          Motivo: {tm.motivoRechazo}
+                        </div>
+                      )}
+                    </div>
+
+                    {tm.ordenMedica && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOrdenMedicaModal({
+                            tipo: tm.tipo,
+                            medico: tm.nombreMedico || "Profesional",
+                            fecha: tm.fecha,
+                            hora: tm.hora,
+                            imagen: tm.ordenMedica!,
+                          })
+                        }
+                        style={{
+                          padding: "8px 14px",
+                          borderRadius: 10,
+                          border: "1px solid #9BBAD0",
+                          background: "#ECF2F7",
+                          color: "#233E52",
+                          fontWeight: 800,
+                          fontSize: 12.5,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Ver orden enviada
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+        );
+      })()}
+
+      {/* SECCIÓN 3: SEPELIO */}
+      {usuario && seccionActiva === "SEPELIO" && (
+        <section
+          style={{
+            background: "#ffffff",
+            borderRadius: 20,
+            border: "1px solid #D3D6DC",
+            padding: "28px 24px",
+            boxShadow: "0 10px 26px rgba(15, 23, 42, 0.05)",
+          }}
+        >
+          <span
+            style={{
+              display: "inline-block",
+              padding: "4px 12px",
+              borderRadius: 999,
+              background: "#EFF0F2",
+              color: "#575D67",
+              fontSize: 11.5,
+              fontWeight: 800,
+              textTransform: "uppercase",
+              marginBottom: 10,
+            }}
+          >
+            Servicio de Sepelio
+          </span>
+          <h1 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 800, color: "#2F343C" }}>
+            Mis Gestiones de Sepelio
+          </h1>
+          <p style={{ margin: 0, fontSize: 14.5, color: "#475569", lineHeight: 1.6 }}>
+            Aquí vas a poder consultar el estado y el seguimiento de tus solicitudes vinculadas al
+            Servicio de Sepelio.
+          </p>
+        </section>
+      )}
+
+      {/* SECCIÓN 1: TRASLADOS (CONTENIDO ACTUAL COMPLETO) */}
+      {(!usuario || seccionActiva === "TRASLADOS") && (
+        <>
       {/* MODAL DE MAPA DE RUTA PROYECTADA */}
       {viajeMapaModal && (
         <div
@@ -1450,6 +1873,8 @@ export default function MisTurnosPage() {
             </div>
           )}
         </div>
+      )}
+        </>
       )}
     </main>
   );

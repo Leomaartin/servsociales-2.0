@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "../../../lib/auth";
 import { obtenerEstadoGeneral } from "../../../lib/db-service";
+import { listarReservasMedicasDeUsuario } from "../../../lib/medicos-service";
 
 export const dynamic = "force-dynamic";
 
@@ -64,10 +65,13 @@ export async function GET(req: NextRequest) {
     } catch {}
   }
 
+  const turnosMedicos = userId !== null ? await listarReservasMedicasDeUsuario(userId) : [];
+
   return NextResponse.json(
     {
       ok: true,
       ordenes: [...misOrdenes, ...pasadosDelHistorial],
+      turnosMedicos,
     },
     { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
   );

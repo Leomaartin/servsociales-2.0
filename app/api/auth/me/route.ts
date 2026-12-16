@@ -67,7 +67,11 @@ export async function GET(req: NextRequest) {
       Boolean(usuarioDb.esAdmin)
     : esSuperadmin || Boolean(session.esAdmin);
 
-  const rolFinal = esSuperadmin ? "super" : esAdmin ? "admin" : "comun";
+  const esMedico = usuarioDb
+    ? !esSuperadmin && !esAdmin && (usuarioDb.rol === "medico" || Boolean(usuarioDb.esMedico))
+    : !esSuperadmin && !esAdmin && Boolean(session.esMedico);
+
+  const rolFinal = esSuperadmin ? "super" : esAdmin ? "admin" : esMedico ? "medico" : "comun";
 
   const response = NextResponse.json(
     {
@@ -89,7 +93,8 @@ export async function GET(req: NextRequest) {
         googleId: usuarioDb?.googleId || session.sub || null,
         esGoogle,
         rol: rolFinal,
-        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : "cliente",
+        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : esMedico ? "medico" : "cliente",
+        esMedico,
         esAdmin,
         esSuperadmin,
       },
@@ -98,7 +103,11 @@ export async function GET(req: NextRequest) {
   );
 
   // Si la cookie de sesión no tiene el rol actualizado (ej. modificado recientemente en BD), sincronizar cookie
-  if (Boolean(session.esSuperadmin) !== esSuperadmin || Boolean(session.esAdmin) !== esAdmin) {
+  if (
+    Boolean(session.esSuperadmin) !== esSuperadmin ||
+    Boolean(session.esAdmin) !== esAdmin ||
+    Boolean(session.esMedico) !== esMedico
+  ) {
     try {
       const updatedToken = await signSessionToken({
         id: usuarioDb ? usuarioDb.id : session.id,
@@ -108,7 +117,8 @@ export async function GET(req: NextRequest) {
         sub: session.sub,
         dni: finalDni || session.dni || null,
         nroUsuario: finalNro,
-        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : "cliente",
+        role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : esMedico ? "medico" : "cliente",
+        esMedico,
         esAdmin,
         esSuperadmin,
       });

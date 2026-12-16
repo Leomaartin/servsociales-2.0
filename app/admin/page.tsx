@@ -5,6 +5,8 @@ import Link from "next/link";
 import MapaTrayecto, { CENTRO_ZARATE, type Coordenada } from "../../components/mapa-trayecto";
 import CronogramaFlotaHoy from "../../components/cronograma-flota-hoy";
 import ModuloHojaDeRuta from "../../components/modulo-hoja-de-ruta";
+import AdminTurnosMedicos from "../../components/admin-turnos-medicos";
+import SelectorAreaGrande, { type AreaGestion } from "../../components/selector-area-grande";
 import {
   COOPERATIVA_ZARATE,
   calcularDistanciaKm,
@@ -22,7 +24,7 @@ import type {
   DireccionRapidaItem,
   ViajeRecurrenteItem,
 } from "../../lib/store";
-import type { ArchivoImagen } from "../page";
+import type { ArchivoImagen } from "../traslados/page";
 
 interface PuntoRapido {
   nombre: string;
@@ -476,6 +478,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
   }
 
   export default function AdminPage() {
+    const [panelAreaAdmin, setPanelAreaAdmin] = useState<AreaGestion | null>(null);
     const [transportes, setTransportes] = useState<TransporteItem[]>([]);
     const [viajesDiarios, setViajesDiarios] = useState<ViajeDiarioItem[]>([]);
     const [ordenes, setOrdenes] = useState<OrdenItem[]>([]);
@@ -3509,8 +3512,137 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
     };
 
     return (
-      <main style={{ width: "100%", minHeight: "calc(100vh - 72px)", background: "#ffffff", boxSizing: "border-box" }}>
+      <main style={{ width: "100%", minHeight: "calc(100vh - 72px)", background: panelAreaAdmin === null ? "#eff4f0" : "#ffffff", boxSizing: "border-box" }}>
+        {panelAreaAdmin === null ? (
+          <SelectorAreaGrande
+            titulo="Panel de Administración"
+            subtitulo="Seleccioná primero qué área querés administrar."
+            onSelect={(area) => setPanelAreaAdmin(area)}
+            contadores={{
+              traslados: ordenes.length,
+            }}
+            descripciones={{
+              traslados: "Gestioná vehículos, viajes diarios, hojas de ruta y solicitudes de traslado.",
+              turnos: "Revisá las órdenes médicas enviadas y aprobá o rechazá los turnos médicos.",
+              sepelio: "Coordinación y administración de gestiones del Servicio de Sepelio.",
+            }}
+          />
+        ) : (
+        <>
+        {/* BARRA SUPERIOR PARA VOLVER O CAMBIAR DE ÁREA ADMINISTRATIVA */}
+        <div
+          style={{
+            width: "100%",
+            background: "#f4f7f5",
+            borderBottom: "1px solid #dce6df",
+            padding: "12px 18px",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 1240,
+              margin: "0 auto",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 10,
+            }}
+          >
+            <button
+              type="button"
+              onClick={() => setPanelAreaAdmin(null)}
+              style={{
+                padding: "7px 14px",
+                borderRadius: 999,
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#1e293b",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+              }}
+            >
+              ← Cambiar de panel
+            </button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {[
+                { key: "TRASLADOS" as const, label: "Traslados", accent: "#3679A8" },
+                { key: "TURNOS" as const, label: "Turnos Médicos", accent: "#4C738F" },
+                { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
+              ].map((tab) => {
+                const active = panelAreaAdmin === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setPanelAreaAdmin(tab.key)}
+                    style={{
+                      padding: "8px 18px",
+                      borderRadius: 999,
+                      border: active ? `1.5px solid ${tab.accent}` : "1px solid #cbd5e1",
+                      background: active ? tab.accent : "#ffffff",
+                      color: active ? "#ffffff" : "#1e293b",
+                      fontWeight: 800,
+                      fontSize: 13.5,
+                      cursor: "pointer",
+                      transition: "all 0.2s ease",
+                    }}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
 
+        {panelAreaAdmin === "TURNOS" && (
+          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 18px 64px" }}>
+            <AdminTurnosMedicos />
+          </div>
+        )}
+
+        {panelAreaAdmin === "SEPELIO" && (
+          <div style={{ maxWidth: 960, margin: "0 auto", padding: "28px 18px 64px" }}>
+            <div
+              style={{
+                background: "#ffffff",
+                borderRadius: 20,
+                border: "1px solid #D3D6DC",
+                padding: "28px 24px",
+                boxShadow: "0 10px 26px rgba(15, 23, 42, 0.05)",
+              }}
+            >
+              <span
+                style={{
+                  display: "inline-block",
+                  padding: "4px 12px",
+                  borderRadius: 999,
+                  background: "#EFF0F2",
+                  color: "#575D67",
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  marginBottom: 10,
+                }}
+              >
+                Servicio de Sepelio
+              </span>
+              <h2 style={{ margin: "0 0 8px", fontSize: 22, fontWeight: 800, color: "#2F343C" }}>
+                Panel de Administración · Sepelio
+              </h2>
+              <p style={{ margin: 0, fontSize: 14.5, color: "#475569", lineHeight: 1.6 }}>
+                Espacio reservado para la coordinación, seguimiento y documentación de solicitudes del
+                Servicio de Sepelio. Cuando habilitemos el formulario de sepelio, todas las gestiones
+                aparecerán organizadas aquí.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {panelAreaAdmin === "TRASLADOS" && (
+          <>
 
         {/* MODAL DE CONFIRMACIÓN PARA MARCAR VIAJE COMO REALIZADO */}
         {viajeAConcluir && (() => {
@@ -11555,6 +11687,10 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
           </div>
         </div>
       )}
+          </>
+        )}
+        </>
+        )}
     </main>
   );
 }

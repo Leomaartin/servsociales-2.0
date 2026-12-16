@@ -41,9 +41,10 @@ export async function GET(req: NextRequest) {
       return esGoogle && Boolean(u.gmail) && (o.gmail || "").toLowerCase() === (u.gmail || "").toLowerCase();
     });
 
-    const rolActual: "comun" | "admin" | "super" =
+    const rolActual: "comun" | "medico" | "admin" | "super" =
       u.rol ||
-      (Boolean(u.esSuperadmin) ? "super" : Boolean(u.esAdmin) ? "admin" : "comun");
+      (Boolean(u.esSuperadmin) ? "super" : Boolean(u.esAdmin) ? "admin" : Boolean(u.esMedico) ? "medico" : "comun");
+    const esMedico = rolActual === "medico";
     const esAdmin = rolActual === "admin" || rolActual === "super";
     const esSuperadmin = rolActual === "super";
 
@@ -58,10 +59,18 @@ export async function GET(req: NextRequest) {
       foto: u.foto ?? perfil?.foto ?? null,
       metodoRegistro: esGoogle ? "Google" : "Credenciales",
       esGoogle,
+      esMedico,
       esAdmin,
       esSuperadmin,
       rol: rolActual,
-      rolEtiqueta: rolActual === "super" ? "Superadministrador" : rolActual === "admin" ? "Administrador" : "Común / Pasajero",
+      rolEtiqueta:
+        rolActual === "super"
+          ? "Superadministrador"
+          : rolActual === "admin"
+            ? "Administrador"
+            : rolActual === "medico"
+              ? "Médico / Profesional"
+              : "Común / Pasajero",
       cantOrdenes: ordenesUsuario.length,
       ordenesRecientes: ordenesUsuario.map((o) => ({
         id: o.id,
@@ -258,7 +267,7 @@ export async function POST(req: NextRequest) {
     if (action === "cambiar_rol") {
       if (!usuarioId || !nuevoRol) {
         return NextResponse.json(
-          { error: "Se requiere usuarioId y nuevoRol ('comun' | 'admin' | 'super')." },
+          { error: "Se requiere usuarioId y nuevoRol ('comun' | 'medico' | 'admin' | 'super')." },
           { status: 400 }
         );
       }

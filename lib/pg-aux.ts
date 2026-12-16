@@ -9,11 +9,18 @@ export function hasDatabaseUrl(): boolean {
   return Boolean(rawDatabaseUrl);
 }
 
+const SCHEMA_VERSION = 5;
+
 const globalForPgAux = globalThis as unknown as {
   __cezPgAuxPool?: Pool;
-  __cezSchemaVerified?: boolean;
+  __cezSchemaVersion?: number;
   __cezSchemaPromise?: Promise<boolean> | null;
 };
+
+export function resetPostgresSchemaCache(): void {
+  globalForPgAux.__cezSchemaVersion = undefined;
+  globalForPgAux.__cezSchemaPromise = null;
+}
 
 function getPgPool(): Pool | null {
   if (!rawDatabaseUrl) return null;
@@ -35,7 +42,7 @@ function getPgPool(): Pool | null {
  */
 export async function ensurePostgresSchemaReady(): Promise<boolean> {
   if (!rawDatabaseUrl) return false;
-  if (globalForPgAux.__cezSchemaVerified) return true;
+  if (globalForPgAux.__cezSchemaVersion === SCHEMA_VERSION) return true;
   if (globalForPgAux.__cezSchemaPromise) {
     return globalForPgAux.__cezSchemaPromise;
   }
@@ -74,6 +81,117 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
           "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
       `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "Medico" (
+          "id" SERIAL PRIMARY KEY,
+          "usuarioId" INTEGER UNIQUE,
+          "tipoMedico" TEXT NOT NULL,
+          "nombre" TEXT NOT NULL,
+          "horario" TEXT NOT NULL DEFAULT '',
+          "foto" TEXT NOT NULL DEFAULT '',
+          "descripcion" TEXT NOT NULL DEFAULT '',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        ALTER TABLE "Medico"
+          ADD COLUMN IF NOT EXISTS "foto" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "Medico"
+          ADD COLUMN IF NOT EXISTS "descripcion" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "TurnoDisponible" (
+          "id" SERIAL PRIMARY KEY,
+          "tipo" TEXT NOT NULL,
+          "idMedico" INTEGER NOT NULL REFERENCES "Medico"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+          "dias" TEXT NOT NULL,
+          "horarios" TEXT NOT NULL,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS "TurnoDisponible_idMedico_idx"
+        ON "TurnoDisponible"("idMedico");
+        CREATE INDEX IF NOT EXISTS "TurnoDisponible_tipo_idx"
+        ON "TurnoDisponible"("tipo");
+      `).catch(() => {});
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "AgendaFijaMedico" (
+          "id" SERIAL PRIMARY KEY,
+          "idMedico" INTEGER NOT NULL UNIQUE REFERENCES "Medico"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+          "diasSemana" TEXT NOT NULL,
+          "horaInicio" TEXT NOT NULL,
+          "horaFin" TEXT NOT NULL,
+          "duracionMin" INTEGER NOT NULL DEFAULT 30,
+          "activo" BOOLEAN NOT NULL DEFAULT true,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "FeriadoMedico" (
+          "id" SERIAL PRIMARY KEY,
+          "idMedico" INTEGER NOT NULL REFERENCES "Medico"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+          "fecha" TEXT NOT NULL,
+          "motivo" TEXT NOT NULL DEFAULT 'Feriado',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE ("idMedico", "fecha")
+        );
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "ReservaTurnoMedico" (
+          "id" SERIAL PRIMARY KEY,
+          "tipo" TEXT NOT NULL,
+          "idMedico" INTEGER NOT NULL REFERENCES "Medico"("id") ON DELETE CASCADE ON UPDATE CASCADE,
+          "fecha" TEXT NOT NULL,
+          "hora" TEXT NOT NULL,
+          "usuarioId" INTEGER,
+          "nombrePaciente" TEXT NOT NULL DEFAULT '',
+          "nroUsuarioPaciente" TEXT NOT NULL DEFAULT '',
+          "dniPaciente" TEXT NOT NULL DEFAULT '',
+          "telefonoPaciente" TEXT NOT NULL DEFAULT '',
+          "ordenMedica" TEXT NOT NULL DEFAULT '',
+          "motivoRechazo" TEXT NOT NULL DEFAULT '',
+          "estado" TEXT NOT NULL DEFAULT 'EN_REVISION',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        ALTER TABLE "ReservaTurnoMedico"
+          ADD COLUMN IF NOT EXISTS "ordenMedica" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "ReservaTurnoMedico"
+          ADD COLUMN IF NOT EXISTS "motivoRechazo" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "ReservaTurnoMedico"
+          ADD COLUMN IF NOT EXISTS "nroUsuarioPaciente" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "ReservaTurnoMedico"
+          DROP CONSTRAINT IF EXISTS "ReservaTurnoMedico_idMedico_fecha_hora_key";
+      `).catch(() => {});
+
+      await pool.query(`
+        CREATE UNIQUE INDEX IF NOT EXISTS "ReservaTurnoMedico_activa_unique"
+          ON "ReservaTurnoMedico"("idMedico", "fecha", "hora")
+          WHERE "estado" NOT IN ('CANCELADO', 'RECHAZADO');
+      `).catch(() => {});
 
       // Asegurar compatibilidad de columnas/índices en tablas existentes
       await pool.query(`
@@ -121,6 +239,11 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
         "Orden",
         "ViajeRealizado",
         "ViajeRecurrente",
+        "Medico",
+        "TurnoDisponible",
+        "AgendaFijaMedico",
+        "FeriadoMedico",
+        "ReservaTurnoMedico",
       ];
       for (const tabla of tablasConId) {
         await pool
@@ -130,7 +253,8 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
           .catch(() => {});
       }
 
-      globalForPgAux.__cezSchemaVerified = true;
+      globalForPgAux.__cezSchemaVersion = SCHEMA_VERSION;
+      globalForPgAux.__cezSchemaPromise = null;
       return true;
     } catch (err) {
       console.error("[pg-aux] Error asegurando esquema PostgreSQL:", err);

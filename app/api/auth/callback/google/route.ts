@@ -129,6 +129,11 @@ export async function GET(req: NextRequest) {
       usuarioDb.rol === "admin" ||
       Boolean(usuarioDb.esAdmin);
 
+    const esMedico =
+      !esSuperadmin &&
+      !esAdmin &&
+      (usuarioDb.rol === "medico" || Boolean(usuarioDb.esMedico));
+
     // 4. Generar JWT de sesión firmado (igual que en Sistema Fraudes)
     const sessionToken = await signSessionToken({
       id: usuarioDb.id,
@@ -136,7 +141,8 @@ export async function GET(req: NextRequest) {
       name: usuarioDb.nombre,
       picture: usuarioDb.foto || userInfo.picture,
       sub: userInfo.sub,
-      role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : "cliente",
+      role: esSuperadmin ? "superadmin" : esAdmin ? "administrador" : esMedico ? "medico" : "cliente",
+      esMedico,
       esAdmin,
       esSuperadmin,
     });
