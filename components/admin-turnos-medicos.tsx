@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import LoaderEspera from "./loader-espera";
 
 interface ReservaMedicaAdmin {
   id: number;
@@ -532,9 +533,7 @@ export default function AdminTurnosMedicos() {
 
       {/* LISTADO ORGANIZADO DE SOLICITUDES */}
       {cargando ? (
-        <p style={{ color: "#64748b", fontSize: 14, padding: "20px 0" }}>
-          Cargando solicitudes de turnos médicos...
-        </p>
+        <LoaderEspera texto="Cargando solicitudes de turnos médicos..." compacto />
       ) : filtradas.length === 0 ? (
         <div
           style={{

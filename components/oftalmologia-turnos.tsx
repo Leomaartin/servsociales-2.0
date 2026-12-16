@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import LoaderEspera from "./loader-espera";
 
 interface TurnoDisponibleItem {
   id: number;
@@ -421,14 +422,9 @@ export default function OftalmologiaTurnos({
           background: "#ffffff",
           borderRadius: 22,
           border: `1px solid ${border}`,
-          padding: "36px 22px",
-          textAlign: "center",
-          color: "#475569",
-          fontSize: 15,
-          fontWeight: 600,
         }}
       >
-        Cargando profesionales y calendario de {tituloServicio}...
+        <LoaderEspera texto={`Cargando profesionales y calendario de ${tituloServicio}...`} compacto />
       </div>
     );
   }

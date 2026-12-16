@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import LoaderEspera from "../../components/loader-espera";
 
 const TIPOS_MEDICO = [
   "Enfermeria",
@@ -586,10 +587,8 @@ export default function PanelMedicoPage() {
 
   if (cargando) {
     return (
-      <main style={{ maxWidth: 960, margin: "0 auto", padding: "56px 18px", textAlign: "center" }}>
-        <p style={{ color: "#475569", fontSize: 15, fontWeight: 600 }}>
-          Cargando panel médico...
-        </p>
+      <main style={{ maxWidth: 960, margin: "0 auto", padding: "36px 18px" }}>
+        <LoaderEspera texto="Cargando panel médico..." />
       </main>
     );
   }
