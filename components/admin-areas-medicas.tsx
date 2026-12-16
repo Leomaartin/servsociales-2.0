@@ -7,6 +7,7 @@ import ExpandableGallery from "./ui/gallery-animation";
 interface AreaMedicaItem {
   tipo: string;
   direccion: string;
+  mapsUrl?: string;
   fotos: string[];
   updatedAt?: string;
 }
@@ -65,6 +66,7 @@ export default function AdminAreasMedicas() {
   const [areas, setAreas] = useState<AreaMedicaItem[]>([]);
   const [tipoActivo, setTipoActivo] = useState<string>("Oftalmologia");
   const [direccion, setDireccion] = useState("");
+  const [mapsUrl, setMapsUrl] = useState("");
   const [fotos, setFotos] = useState<string[]>([]);
   const [guardando, setGuardando] = useState(false);
   const [procesandoFotos, setProcesandoFotos] = useState(false);
@@ -80,6 +82,7 @@ export default function AdminAreasMedicas() {
         const actual = data.areas.find((a: AreaMedicaItem) => a.tipo === tipoActivo);
         if (actual) {
           setDireccion(actual.direccion || "");
+          setMapsUrl(actual.mapsUrl || "");
           setFotos(actual.fotos || []);
         }
       }
@@ -99,6 +102,7 @@ export default function AdminAreasMedicas() {
     setMensaje(null);
     const found = areas.find((a) => a.tipo === tipo);
     setDireccion(found?.direccion || "");
+    setMapsUrl(found?.mapsUrl || "");
     setFotos(found?.fotos || []);
   }
 
@@ -159,6 +163,7 @@ export default function AdminAreasMedicas() {
         body: JSON.stringify({
           tipo: tipoActivo,
           direccion: direccion.trim(),
+          mapsUrl: mapsUrl.trim(),
           fotos,
         }),
       });
@@ -277,44 +282,81 @@ export default function AdminAreasMedicas() {
             </div>
           )}
 
-          {/* DIRECCIÓN */}
+          {/* DIRECCIÓN Y LINK DE GOOGLE MAPS */}
           <div
             style={{
               padding: "16px 18px",
               borderRadius: 16,
               background: pal.soft,
               border: `1px solid ${pal.border}`,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+              gap: 14,
             }}
           >
-            <label
-              htmlFor="input-dir-area-medica"
-              style={{
-                display: "block",
-                fontSize: 13.5,
-                fontWeight: 800,
-                color: pal.deep,
-                marginBottom: 6,
-              }}
-            >
-              Dirección del consultorio / sede ({pal.label})
-            </label>
-            <input
-              id="input-dir-area-medica"
-              type="text"
-              value={direccion}
-              onChange={(e) => setDireccion(e.target.value)}
-              placeholder="Ej. Av. Mitre 1234, Zárate · Planta baja, Consultorio 2"
-              style={{
-                width: "100%",
-                padding: "11px 13px",
-                borderRadius: 11,
-                border: `1.5px solid ${pal.border}`,
-                background: "#ffffff",
-                color: "#0f172a",
-                fontSize: 14.5,
-                outline: "none",
-              }}
-            />
+            <div>
+              <label
+                htmlFor="input-dir-area-medica"
+                style={{
+                  display: "block",
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  color: pal.deep,
+                  marginBottom: 6,
+                }}
+              >
+                Dirección visible ({pal.label})
+              </label>
+              <input
+                id="input-dir-area-medica"
+                type="text"
+                value={direccion}
+                onChange={(e) => setDireccion(e.target.value)}
+                placeholder="Ej. Av. Mitre 1234, Zárate · Consultorio 2"
+                style={{
+                  width: "100%",
+                  padding: "11px 13px",
+                  borderRadius: 11,
+                  border: `1.5px solid ${pal.border}`,
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontSize: 14.5,
+                  outline: "none",
+                }}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="input-maps-area-medica"
+                style={{
+                  display: "block",
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  color: pal.deep,
+                  marginBottom: 6,
+                }}
+              >
+                Link de Google Maps (pegá el enlace directo)
+              </label>
+              <input
+                id="input-maps-area-medica"
+                type="url"
+                value={mapsUrl}
+                onChange={(e) => setMapsUrl(e.target.value)}
+                placeholder="https://maps.app.goo.gl/..."
+                style={{
+                  width: "100%",
+                  padding: "11px 13px",
+                  borderRadius: 11,
+                  border: `1.5px solid ${pal.border}`,
+                  background: "#ffffff",
+                  color: "#0f172a",
+                  fontSize: 14.5,
+                  outline: "none",
+                }}
+              />
+            </div>
           </div>
 
           {/* CARGA DE FOTOS DEL LUGAR */}

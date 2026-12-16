@@ -6,6 +6,7 @@ import { TIPOS_MEDICO, esTipoMedicoValido, type TipoMedico } from "./medicos-ser
 export interface AreaMedicaInfo {
   tipo: TipoMedico;
   direccion: string;
+  mapsUrl: string;
   fotos: string[];
   updatedAt?: string;
 }
@@ -24,6 +25,7 @@ function crearMapaVacio(): Record<string, AreaMedicaInfo> {
     mapa[tipo] = {
       tipo,
       direccion: "",
+      mapsUrl: "",
       fotos: [],
     };
   }
@@ -40,6 +42,7 @@ function normalizarMapa(raw: any): Record<string, AreaMedicaInfo> {
       base[tipo] = {
         tipo,
         direccion: String(item.direccion || "").trim(),
+        mapsUrl: String(item.mapsUrl || "").trim(),
         fotos: Array.isArray(item.fotos)
           ? item.fotos
               .map((f: unknown) => String(f || "").trim())
@@ -95,17 +98,18 @@ export async function listarAreasMedicas(): Promise<AreaMedicaInfo[]> {
   }
 
   const finalMap = mapa || leerFallbackDisco();
-  return TIPOS_MEDICO.map((t) => finalMap[t] || { tipo: t, direccion: "", fotos: [] });
+  return TIPOS_MEDICO.map((t) => finalMap[t] || { tipo: t, direccion: "", mapsUrl: "", fotos: [] });
 }
 
 export async function obtenerAreaMedica(tipo: TipoMedico): Promise<AreaMedicaInfo> {
   const todas = await listarAreasMedicas();
-  return todas.find((a) => a.tipo === tipo) || { tipo, direccion: "", fotos: [] };
+  return todas.find((a) => a.tipo === tipo) || { tipo, direccion: "", mapsUrl: "", fotos: [] };
 }
 
 export async function guardarAreaMedica(params: {
   tipo: string;
   direccion: string;
+  mapsUrl?: string;
   fotos: string[];
 }): Promise<{ ok: boolean; area?: AreaMedicaInfo; areas?: AreaMedicaInfo[]; error?: string }> {
   if (!esTipoMedicoValido(params.tipo)) {
@@ -123,9 +127,14 @@ export async function guardarAreaMedica(params: {
     .filter((f) => f.startsWith("data:image/") || f.startsWith("/") || f.startsWith("http"))
     .slice(0, MAX_FOTOS_POR_AREA);
 
+  const rawMaps = String(params.mapsUrl || "").trim();
+  const mapsUrlLimpio =
+    rawMaps && /^https?:\/\//i.test(rawMaps) ? rawMaps : rawMaps ? `https://${rawMaps}` : "";
+
   const areaActualizada: AreaMedicaInfo = {
     tipo: params.tipo,
     direccion: String(params.direccion || "").trim(),
+    mapsUrl: mapsUrlLimpio,
     fotos: fotosLimpias,
     updatedAt: new Date().toISOString(),
   };

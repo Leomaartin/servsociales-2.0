@@ -41,9 +41,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const tipo = String(body.tipo || "").trim();
     const direccion = String(body.direccion || "").trim();
+    const mapsUrl = String(body.mapsUrl || "").trim();
     const fotos = Array.isArray(body.fotos) ? body.fotos.map(String) : [];
 
-    const res = await guardarAreaMedica({ tipo, direccion, fotos });
+    const res = await guardarAreaMedica({ tipo, direccion, mapsUrl, fotos });
     if (!res.ok) {
       return NextResponse.json(
         { error: res.error || "No se pudo guardar la información del área." },

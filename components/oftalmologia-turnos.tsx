@@ -126,7 +126,11 @@ export default function OftalmologiaTurnos({
   const [cargando, setCargando] = useState(true);
   const [medicos, setMedicos] = useState<MedicoConTurnos[]>([]);
   const [medicoSelId, setMedicoSelId] = useState<number | null>(null);
-  const [areaInfo, setAreaInfo] = useState<{ direccion: string; fotos: string[] } | null>(null);
+  const [areaInfo, setAreaInfo] = useState<{
+    direccion: string;
+    mapsUrl: string;
+    fotos: string[];
+  } | null>(null);
 
   const [mesVista, setMesVista] = useState<{ year: number; month: number }>({
     year: hoy.year,
@@ -202,6 +206,7 @@ export default function OftalmologiaTurnos({
         if (data?.area) {
           setAreaInfo({
             direccion: data.area.direccion || "",
+            mapsUrl: data.area.mapsUrl || "",
             fotos: Array.isArray(data.area.fotos) ? data.area.fotos : [],
           });
         } else {
@@ -1583,7 +1588,7 @@ export default function OftalmologiaTurnos({
       </div>
 
       {/* UBICACIÓN Y CARRUSEL COMPACTO DE FOTOS DEL LUGAR (CARGADO POR ADMIN) */}
-      {areaInfo && (areaInfo.direccion || areaInfo.fotos.length > 0) && (
+      {areaInfo && (areaInfo.direccion || areaInfo.mapsUrl || areaInfo.fotos.length > 0) && (
         <section
           style={{
             background: "#ffffff",
@@ -1635,9 +1640,9 @@ export default function OftalmologiaTurnos({
               </div>
             </div>
 
-            {areaInfo.direccion && (
+            {areaInfo.mapsUrl && (
               <a
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(areaInfo.direccion)}`}
+                href={areaInfo.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{
