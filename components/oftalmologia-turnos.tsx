@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import LoaderEspera from "./loader-espera";
 import ExpandableGallery from "./ui/gallery-animation";
+import ModalEstadoSolicitud, { type SolicitudEnviadaInfo } from "./modal-estado-solicitud";
 
 interface TurnoDisponibleItem {
   id: number;
@@ -165,6 +166,7 @@ export default function OftalmologiaTurnos({
   }>({ nombre: "", nroUsuario: "", dni: "", telefono: "" });
 
   const [reservando, setReservando] = useState(false);
+  const [solicitudEnviadaModal, setSolicitudEnviadaModal] = useState<SolicitudEnviadaInfo | null>(null);
   const [msgOk, setMsgOk] = useState<string | null>(null);
   const [msgErr, setMsgErr] = useState<string | null>(null);
   const [requiereLogin, setRequiereLogin] = useState(false);
@@ -479,6 +481,30 @@ export default function OftalmologiaTurnos({
           localStorage.setItem(key, JSON.stringify(prev));
         } catch {}
       }
+
+      const resumenEnviado: SolicitudEnviadaInfo = {
+        titulo: "¡Solicitud enviada correctamente!",
+        subtitulo:
+          "Tu turno médico quedó en revisión por Administración. Te avisaremos por notificación y correo apenas sea aprobado o rechazado.",
+        estadoBadge: "ESTADO: EN REVISIÓN",
+        esParaFamiliar,
+        familiarTexto: esParaFamiliar
+          ? `Solicitado para tu familiar: ${nombrePaciente.trim()} (${parentescoFamiliar.trim()})`
+          : undefined,
+        detalles: [
+          { label: "Especialidad", valor: tituloServicio },
+          { label: "Profesional", valor: medicoActivo.nombre },
+          { label: "Fecha y horario", valor: `${formatearFechaAmigable(seleccion.fecha)} · ${seleccion.hora} hs` },
+          {
+            label: esParaFamiliar ? "Paciente (Familiar)" : "Paciente",
+            valor: `${nombrePaciente.trim()} · DNI ${dniPaciente.trim()}`,
+          },
+        ],
+        hrefPrincipal: "/mis-turnos",
+        textoPrincipal: "Ir a Mis Turnos →",
+        textoSecundario: "Entendido",
+      };
+      setSolicitudEnviadaModal(resumenEnviado);
 
       setMsgOk(
         esParaFamiliar
@@ -1946,6 +1972,15 @@ export default function OftalmologiaTurnos({
           )}
         </section>
       )}
+      <ModalEstadoSolicitud
+        cargando={reservando}
+        textoCarga="Enviando solicitud de turno médico..."
+        subtextoCarga="Estamos registrando tu turno y la orden médica adjunta. Por favor esperá un momento."
+        exito={solicitudEnviadaModal}
+        onCerrarExito={() => setSolicitudEnviadaModal(null)}
+        accent={accent}
+        deep={deep}
+      />
     </div>
   );
 }

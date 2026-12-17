@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import LoaderEspera from "./loader-espera";
+import ModalEstadoSolicitud from "./modal-estado-solicitud";
 
 interface ReservaMedicaAdmin {
   id: number;
@@ -1398,6 +1399,13 @@ export default function AdminTurnosMedicos() {
           </div>
         </div>
       )}
+      <ModalEstadoSolicitud
+        cargando={procesandoId !== null}
+        textoCarga="Procesando solicitud médica..."
+        subtextoCarga="Actualizando el estado del turno y enviando el aviso correspondiente."
+        accent="#4C738F"
+        deep="#163A4A"
+      />
     </section>
   );
 }

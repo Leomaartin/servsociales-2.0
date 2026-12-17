@@ -7,6 +7,7 @@ import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
 import MapaGoogle from "../../components/mapa-google";
 import BannerAnimado from "../../components/banner-animado";
 import MapaSelectorDomicilio from "../../components/mapa-selector-domicilio";
+import ModalEstadoSolicitud, { type SolicitudEnviadaInfo } from "../../components/modal-estado-solicitud";
 import { esSalidaADomicilio, formatearPuntoPartida } from "../../lib/geo-utils";
 import type {
   TransporteItem,
@@ -79,6 +80,7 @@ export default function TrasladosPage() {
     orden: OrdenItem;
     vehiculo: string;
   } | null>(null);
+  const [modalExitoTraslado, setModalExitoTraslado] = useState<SolicitudEnviadaInfo | null>(null);
 
   // Modal y formulario de "Solicitud Especial / Traslado a Demanda" (¿No encontrás el viaje que necesitás?)
   const [modalSolicitudEspecial, setModalSolicitudEspecial] = useState(false);
@@ -529,6 +531,27 @@ export default function TrasladosPage() {
         orden: data.orden,
         vehiculo: "A coordinar / asignar por Administración",
       });
+      setModalExitoTraslado({
+        titulo: "¡Solicitud enviada correctamente!",
+        subtitulo:
+          "Tu pedido de traslado especial quedó en revisión por Administración. Te avisaremos apenas se asigne vehículo y se confirme.",
+        estadoBadge: "ESTADO: EN REVISIÓN",
+        esParaFamiliar: Boolean(data.orden?.esParaFamiliar || esParaFamiliarEspecial),
+        familiarTexto:
+          data.orden?.esParaFamiliar || esParaFamiliarEspecial
+            ? `Solicitado para tu familiar: ${data.orden?.nombre || nombreEspecial.trim()} (${data.orden?.parentescoFamiliar || parentescoEspecial.trim() || "Familiar"})`
+            : undefined,
+        detalles: [
+          { label: "Nro. de solicitud", valor: `#${data.orden?.id ?? ""}` },
+          { label: "Pasajero", valor: `${data.orden?.nombre || nombreEspecial.trim()} · DNI ${data.orden?.dni || dniEspecial.trim()}` },
+          { label: "Recorrido", valor: `${data.orden?.partida || partidaEspecial} → ${data.orden?.destino || destinoEspecial}` },
+          { label: "Fecha y salida", valor: `${data.orden?.fecha || fechaEspecial} · ${data.orden?.horaSalida || horaEspecial} hs` },
+          { label: "Vehículo", valor: "A coordinar por Administración" },
+        ],
+        hrefPrincipal: "/mis-turnos",
+        textoPrincipal: "Ver en Mis Turnos →",
+        textoSecundario: "Entendido",
+      });
       setDestinoEspecial("");
       setImagenesEspecial([]);
       setLlevaAcompananteEspecial(false);
@@ -657,6 +680,27 @@ export default function TrasladosPage() {
       orden: data.orden,
       vehiculo: tr ? tr.tipo : "Vehículo asignado",
     });
+    setModalExitoTraslado({
+      titulo: "¡Solicitud enviada correctamente!",
+      subtitulo:
+        "Tu solicitud de traslado quedó en revisión por Administración. Te avisaremos apenas sea aprobada o rechazada.",
+      estadoBadge: "ESTADO: EN REVISIÓN",
+      esParaFamiliar: Boolean(data.orden?.esParaFamiliar || esParaFamiliar),
+      familiarTexto:
+        data.orden?.esParaFamiliar || esParaFamiliar
+          ? `Solicitado para tu familiar: ${data.orden?.nombre || nombre.trim()} (${data.orden?.parentescoFamiliar || parentescoFamiliar.trim() || "Familiar"})`
+          : undefined,
+      detalles: [
+        { label: "Nro. de solicitud", valor: `#${data.orden?.id ?? ""}` },
+        { label: "Pasajero", valor: `${data.orden?.nombre || nombre.trim()} · DNI ${data.orden?.dni || dni.trim()}` },
+        { label: "Recorrido", valor: `${viajeSeleccionado.partida} → ${viajeSeleccionado.destino}` },
+        { label: "Fecha y salida", valor: `${viajeSeleccionado.fecha || hoyStr} · ${viajeSeleccionado.horaSalida} hs` },
+        { label: "Vehículo", valor: tr ? tr.tipo : "Vehículo asignado" },
+      ],
+      hrefPrincipal: "/mis-turnos",
+      textoPrincipal: "Ver en Mis Turnos →",
+      textoSecundario: "Entendido",
+    });
     autocompletarDesdePerfil(usuarioGoogle);
     setEsParaFamiliar(false);
     setParentescoFamiliar("");
@@ -670,6 +714,19 @@ export default function TrasladosPage() {
   return (
     <main style={{ maxWidth: 1100, margin: "0 auto", padding: "28px 18px 48px" }}>
       <div style={{ marginBottom: 16 }}>
+        <ModalEstadoSolicitud
+          cargando={enviando || enviandoEspecial}
+          textoCarga={
+            enviandoEspecial
+              ? "Enviando solicitud de traslado especial..."
+              : "Enviando tu solicitud de traslado..."
+          }
+          subtextoCarga="Estamos procesando tu pedido y la documentación adjunta. Por favor esperá un momento."
+          exito={modalExitoTraslado}
+          onCerrarExito={() => setModalExitoTraslado(null)}
+          accent="#1e7e45"
+          deep="#184e2c"
+        />
         <Link
           href="/"
           style={{
