@@ -126,6 +126,11 @@ interface ReservaItem {
   telefonoPaciente?: string;
   ordenMedica?: string;
   estado?: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+  solicitanteNombre?: string;
+  solicitanteDni?: string;
+  solicitanteNroUsuario?: string;
   createdAt?: string;
 }
 
@@ -1527,6 +1532,31 @@ export default function PanelMedicoPage() {
               </button>
             </div>
 
+            {reservaModal.esParaFamiliar && (
+              <div
+                style={{
+                  marginBottom: 12,
+                  padding: "10px 13px",
+                  borderRadius: 12,
+                  background: "#f5f3ff",
+                  border: "1.5px solid #c4b5fd",
+                  color: "#4c1d95",
+                  fontSize: 12.5,
+                  lineHeight: 1.45,
+                }}
+              >
+                <div style={{ fontWeight: 900, marginBottom: 2 }}>
+                  👨‍👩‍👧 Turno solicitado para un familiar ({reservaModal.parentescoFamiliar || "Familiar"})
+                </div>
+                <div>
+                  <strong>Solicitado por:</strong>{" "}
+                  {reservaModal.solicitanteNombre || "Usuario registrado"}
+                  {reservaModal.solicitanteDni ? ` · DNI ${reservaModal.solicitanteDni}` : ""}
+                  {reservaModal.solicitanteNroUsuario ? ` · N° ${reservaModal.solicitanteNroUsuario}` : ""}
+                </div>
+              </div>
+            )}
+
             <div
               style={{
                 display: "grid",
@@ -1543,7 +1573,7 @@ export default function PanelMedicoPage() {
             >
               <div>
                 <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
-                  Paciente
+                  {reservaModal.esParaFamiliar ? "Paciente (Familiar)" : "Paciente"}
                 </div>
                 <div style={{ fontWeight: 800, color: "#0f172a", marginTop: 2 }}>
                   {reservaModal.nombrePaciente || "—"}

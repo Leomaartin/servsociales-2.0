@@ -9,7 +9,7 @@ export function hasDatabaseUrl(): boolean {
   return Boolean(rawDatabaseUrl);
 }
 
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 const globalForPgAux = globalThis as unknown as {
   __cezPgAuxPool?: Pool;
@@ -163,6 +163,12 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
           "ordenMedica" TEXT NOT NULL DEFAULT '',
           "motivoRechazo" TEXT NOT NULL DEFAULT '',
           "estado" TEXT NOT NULL DEFAULT 'EN_REVISION',
+          "esParaFamiliar" BOOLEAN NOT NULL DEFAULT false,
+          "parentescoFamiliar" TEXT NOT NULL DEFAULT '',
+          "solicitanteNombre" TEXT NOT NULL DEFAULT '',
+          "solicitanteDni" TEXT NOT NULL DEFAULT '',
+          "solicitanteNroUsuario" TEXT NOT NULL DEFAULT '',
+          "solicitanteEmail" TEXT NOT NULL DEFAULT '',
           "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
       `);
@@ -180,6 +186,16 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
       await pool.query(`
         ALTER TABLE "ReservaTurnoMedico"
           ADD COLUMN IF NOT EXISTS "nroUsuarioPaciente" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "ReservaTurnoMedico"
+          ADD COLUMN IF NOT EXISTS "esParaFamiliar" BOOLEAN NOT NULL DEFAULT false,
+          ADD COLUMN IF NOT EXISTS "parentescoFamiliar" TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS "solicitanteNombre" TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS "solicitanteDni" TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS "solicitanteNroUsuario" TEXT NOT NULL DEFAULT '',
+          ADD COLUMN IF NOT EXISTS "solicitanteEmail" TEXT NOT NULL DEFAULT '';
       `).catch(() => {});
 
       await pool.query(`

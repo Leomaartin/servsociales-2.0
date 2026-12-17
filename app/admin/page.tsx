@@ -841,10 +841,21 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
     </div>
   </div>
 
-  <div class="section-title">1. Datos del Solicitante / Pasajero</div>
+  <div class="section-title">1. Datos del Pasajero${o.esParaFamiliar ? " (Solicitado para un Familiar)" : ""}</div>
+  ${
+    o.esParaFamiliar
+      ? `<div style="margin-bottom:12px;padding:10px 14px;border-radius:8px;background:#f5f3ff;border:1.5px solid #a78bfa;color:#4c1d95;font-size:13px;">
+          <strong>⚠ Solicitud para otra persona (no para el titular):</strong>
+          Solicitado por <strong>${escapeHtml(o.solicitanteNombre || "Usuario registrado")}</strong>${
+            o.solicitanteDni ? ` (DNI ${escapeHtml(o.solicitanteDni)})` : ""
+          }${o.solicitanteNroUsuario ? ` · N° ${escapeHtml(o.solicitanteNroUsuario)}` : ""}
+          para su familiar (<strong>${escapeHtml(o.parentescoFamiliar || "Familiar")}</strong>).
+        </div>`
+      : ""
+  }
   <div class="grid">
     <div class="item">
-      <span class="label">Nombre y Apellido</span>
+      <span class="label">${o.esParaFamiliar ? "Nombre y Apellido del Familiar (Pasajero)" : "Nombre y Apellido"}</span>
       <span class="value">${escapeHtml(o.nombre || "-")}</span>
     </div>
     <div class="item">
@@ -5190,10 +5201,25 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                           }}
                         >
                           <div style={{ flex: "1 1 260px" }}>
-                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                               <strong style={{ fontSize: 14.5, color: "#0f172a" }}>
                                 {sIdx + 1}. {o.nombre}
                               </strong>
+                              {o.esParaFamiliar && (
+                                <span
+                                  style={{
+                                    fontSize: 11,
+                                    fontWeight: 800,
+                                    padding: "2px 8px",
+                                    borderRadius: 999,
+                                    background: "#ede9fe",
+                                    color: "#5b21b6",
+                                    border: "1px solid #c4b5fd",
+                                  }}
+                                >
+                                  👨‍👩‍👧 Familiar{o.parentescoFamiliar ? ` (${o.parentescoFamiliar})` : ""}
+                                </span>
+                              )}
                               {o.acompanante && (
                                 <span
                                   style={{
@@ -5209,6 +5235,26 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                                 </span>
                               )}
                             </div>
+
+                            {o.esParaFamiliar && (
+                              <div
+                                style={{
+                                  marginTop: 5,
+                                  padding: "6px 10px",
+                                  borderRadius: 8,
+                                  background: "#f5f3ff",
+                                  border: "1px solid #c4b5fd",
+                                  color: "#4c1d95",
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ⚠ Solicitado para otra persona por{" "}
+                                <strong>{o.solicitanteNombre || "Usuario registrado"}</strong>
+                                {o.solicitanteDni ? ` (DNI ${o.solicitanteDni})` : ""}
+                                {o.solicitanteNroUsuario ? ` · N° ${o.solicitanteNroUsuario}` : ""}
+                              </div>
+                            )}
 
                             <div
                               style={{
@@ -6151,6 +6197,35 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               </div>
 
               {/* Datos principales del cliente con estilo formal y colores diferenciados */}
+              {ordenDetallada.esParaFamiliar && (
+                <div
+                  style={{
+                    marginBottom: 16,
+                    padding: "13px 16px",
+                    borderRadius: 12,
+                    background: "#f5f3ff",
+                    border: "1.5px solid #a78bfa",
+                    color: "#4c1d95",
+                    fontSize: 13.5,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  <div style={{ fontWeight: 900, marginBottom: 4 }}>
+                    ⚠ Este usuario solicitó el traslado para otra persona (no para sí mismo)
+                  </div>
+                  <div>
+                    <strong>Usuario solicitante (cuenta titular):</strong>{" "}
+                    {ordenDetallada.solicitanteNombre || "Usuario registrado"}
+                    {ordenDetallada.solicitanteDni ? ` · DNI ${ordenDetallada.solicitanteDni}` : ""}
+                    {ordenDetallada.solicitanteNroUsuario ? ` · N° ${ordenDetallada.solicitanteNroUsuario}` : ""}
+                    {ordenDetallada.solicitanteEmail ? ` · ${ordenDetallada.solicitanteEmail}` : ""}
+                  </div>
+                  <div>
+                    <strong>Vínculo / Parentesco:</strong> {ordenDetallada.parentescoFamiliar || "Familiar"}
+                  </div>
+                </div>
+              )}
+
               <div
                 style={{
                   display: "grid",
@@ -6165,7 +6240,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               >
                 <div>
                   <span style={{ display: "block", fontSize: 12, color: "#527961", fontWeight: 600 }}>
-                    Nombre y Apellido
+                    {ordenDetallada.esParaFamiliar ? "Nombre y Apellido del Familiar (Pasajero)" : "Nombre y Apellido"}
                   </span>
                   <strong style={{ fontSize: 15, color: "#184e2c" }}>
                     {ordenDetallada.nombre || "Sin especificar"}
@@ -9110,11 +9185,30 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                             }}
                           >
                             <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700, display: "block" }}>
-                              DATOS DEL PASAJERO
+                              {o.esParaFamiliar
+                                ? `DATOS DEL PASAJERO (FAMILIAR · ${o.parentescoFamiliar || "Familiar"})`
+                                : "DATOS DEL PASAJERO"}
                             </span>
                             <strong style={{ fontSize: 15, color: "#0f172a" }}>
                               {o.nombre || "Pasajero"}
                             </strong>
+                            {o.esParaFamiliar && (
+                              <span
+                                style={{
+                                  marginLeft: 6,
+                                  padding: "2px 8px",
+                                  borderRadius: 999,
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  background: "#ede9fe",
+                                  color: "#5b21b6",
+                                  border: "1px solid #c4b5fd",
+                                  display: "inline-block",
+                                }}
+                              >
+                                👨‍👩‍👧 Solicitado para familiar
+                              </span>
+                            )}
                             {o.acompanante && (
                               <span
                                 style={{
@@ -9131,6 +9225,25 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                               >
                                 2 lugares (con acompañante)
                               </span>
+                            )}
+                            {o.esParaFamiliar && (
+                              <div
+                                style={{
+                                  marginTop: 6,
+                                  padding: "6px 9px",
+                                  borderRadius: 8,
+                                  background: "#f5f3ff",
+                                  border: "1px solid #c4b5fd",
+                                  color: "#4c1d95",
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ⚠ Solicitado para otra persona (no para el titular) por:{" "}
+                                <strong>{o.solicitanteNombre || "Usuario registrado"}</strong>
+                                {o.solicitanteDni ? ` · DNI ${o.solicitanteDni}` : ""}
+                                {o.solicitanteNroUsuario ? ` · N° ${o.solicitanteNroUsuario}` : ""}
+                              </div>
                             )}
                             <div style={{ fontSize: 12, color: "#475569", marginTop: 2 }}>
                               DNI {o.dni} · Tel: {o.telefono} {o.gmail ? `· ${o.gmail}` : ""}
@@ -9961,6 +10074,23 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                                             <span style={{ fontWeight: 600, color: "#1e293b" }}>
                                               {o.nombre || "Pasajero"}
                                             </span>
+                                            {o.esParaFamiliar && (
+                                              <span
+                                                style={{
+                                                  marginLeft: 6,
+                                                  padding: "2px 7px",
+                                                  borderRadius: 999,
+                                                  fontSize: 10.5,
+                                                  fontWeight: 800,
+                                                  background: "#ede9fe",
+                                                  color: "#5b21b6",
+                                                  border: "1px solid #c4b5fd",
+                                                  display: "inline-block",
+                                                }}
+                                              >
+                                                👨‍👩‍👧 Familiar{o.parentescoFamiliar ? ` (${o.parentescoFamiliar})` : ""}
+                                              </span>
+                                            )}
                                             {o.acompanante && (
                                               <span
                                                 style={{
@@ -9976,6 +10106,20 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                                               >
                                                 +1 Acomp.
                                               </span>
+                                            )}
+                                            {o.esParaFamiliar && (
+                                              <div
+                                                style={{
+                                                  marginTop: 4,
+                                                  fontSize: 11.5,
+                                                  color: "#5b21b6",
+                                                  fontWeight: 700,
+                                                }}
+                                              >
+                                                ⚠ Solicitado para otra persona por{" "}
+                                                <strong>{o.solicitanteNombre || "Usuario"}</strong>
+                                                {o.solicitanteDni ? ` (DNI ${o.solicitanteDni})` : ""}
+                                              </div>
                                             )}
                                           </td>
 

@@ -55,7 +55,7 @@ export async function GET(request: NextRequest) {
     userId !== null || (esGoogle && userEmail)
       ? data.ordenes
           .filter((o) => {
-            if (o.estado === "RECHAZADA" || !o.viajeDiarioId) return false;
+            if (o.estado === "RECHAZADA" || !o.viajeDiarioId || o.esParaFamiliar) return false;
             if (o.usuarioId && userId !== null) {
               return o.usuarioId === userId;
             }
@@ -117,7 +117,26 @@ export async function POST(request: NextRequest) {
       direccionRetiro,
       latRetiro,
       lngRetiro,
+      esParaFamiliar,
+      parentescoFamiliar,
     } = body;
+
+    const esFamiliar = Boolean(esParaFamiliar);
+    const parentescoLimpio = esFamiliar ? sanitizeText(parentescoFamiliar || "", 60) : "";
+
+    if (esFamiliar && !parentescoLimpio) {
+      return NextResponse.json(
+        { error: "Seleccioná el parentesco del familiar para el que estás solicitando el traslado." },
+        { status: 400 }
+      );
+    }
+
+    if (esFamiliar && (!String(nombre || "").trim() || !String(dni || "").trim())) {
+      return NextResponse.json(
+        { error: "Completá el nombre y apellido y el DNI del familiar para registrar el traslado." },
+        { status: 400 }
+      );
+    }
 
     // Validación estricta: usuarios autenticados con Google deben indicar nro de usuario obligatoriamente
     const userEmail = (session.email || "").toLowerCase().trim();
@@ -135,7 +154,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (esGoogleUser && !nroFinal) {
+    if (esGoogleUser && !esFamiliar && !nroFinal) {
       return NextResponse.json(
         {
           error:
@@ -194,7 +213,9 @@ export async function POST(request: NextRequest) {
     }
 
     const res = await crearOrdenDB({
-      nombre: sanitizeText(nombre || session.name, 120),
+      nombre: esFamiliar
+        ? sanitizeText(nombre, 120)
+        : sanitizeText(nombre || session.name, 120),
       dni: sanitizeIdentifier(dni, 20),
       imagenes: imagenesSanitizadas,
       partida: sanitizeText(partida, 150),
@@ -207,31 +228,41 @@ export async function POST(request: NextRequest) {
       viajeDiarioId: viajeDiarioId ? Number(viajeDiarioId) : null,
       gmail: session.email,
       acompanante: Boolean(acompanante),
-      nroUsuario: nroUsuario ? sanitizeText(nroUsuario, 40) : (session.nroUsuario ? String(session.nroUsuario) : null),
+      nroUsuario: esFamiliar
+        ? (nroUsuario ? sanitizeText(nroUsuario, 40) : null)
+        : (nroUsuario ? sanitizeText(nroUsuario, 40) : (session.nroUsuario ? String(session.nroUsuario) : null)),
       direccionRetiro: direccionRetiro ? sanitizeText(direccionRetiro, 200) : undefined,
       latRetiro: latRetiro != null && !isNaN(Number(latRetiro)) ? Number(latRetiro) : undefined,
       lngRetiro: lngRetiro != null && !isNaN(Number(lngRetiro)) ? Number(lngRetiro) : undefined,
+      esParaFamiliar: esFamiliar,
+      parentescoFamiliar: esFamiliar ? parentescoLimpio : null,
+      solicitanteNombre: esFamiliar ? sanitizeText(session.name || "", 120) : null,
+      solicitanteDni: esFamiliar ? sanitizeIdentifier(session.dni || "", 20) : null,
+      solicitanteNroUsuario: esFamiliar ? sanitizeText(session.nroUsuario || "", 40) : null,
+      solicitanteEmail: esFamiliar ? sanitizeText(session.email || "", 120) : null,
     });
 
     if (!res.ok) {
       return NextResponse.json({ error: res.error }, { status: 400 });
     }
 
-    // Auto-actualizar el perfil del usuario con los datos completados
-    try {
-      await actualizarPerfilUsuarioDB({
-        id: session.id ? Number(session.id) : null,
-        gmail: session.email || null,
-        nroUsuario: session.nroUsuario || null,
-        nombre: nombre ? sanitizeText(nombre, 120) : undefined,
-        dni: dni ? sanitizeIdentifier(dni, 20) : undefined,
-        telefono: telefono ? sanitizeText(telefono, 30) : undefined,
-        direccion: direccionRetiro ? sanitizeText(direccionRetiro, 180) : undefined,
-        latRetiro: latRetiro != null && !isNaN(Number(latRetiro)) ? Number(latRetiro) : undefined,
-        lngRetiro: lngRetiro != null && !isNaN(Number(lngRetiro)) ? Number(lngRetiro) : undefined,
-        nuevoNroUsuario: nroFinal || undefined,
-      });
-    } catch {}
+    // Auto-actualizar el perfil del usuario solo cuando la solicitud es para sí mismo (nunca pisar el perfil con datos de un familiar)
+    if (!esFamiliar) {
+      try {
+        await actualizarPerfilUsuarioDB({
+          id: session.id ? Number(session.id) : null,
+          gmail: session.email || null,
+          nroUsuario: session.nroUsuario || null,
+          nombre: nombre ? sanitizeText(nombre, 120) : undefined,
+          dni: dni ? sanitizeIdentifier(dni, 20) : undefined,
+          telefono: telefono ? sanitizeText(telefono, 30) : undefined,
+          direccion: direccionRetiro ? sanitizeText(direccionRetiro, 180) : undefined,
+          latRetiro: latRetiro != null && !isNaN(Number(latRetiro)) ? Number(latRetiro) : undefined,
+          lngRetiro: lngRetiro != null && !isNaN(Number(lngRetiro)) ? Number(lngRetiro) : undefined,
+          nuevoNroUsuario: nroFinal || undefined,
+        });
+      } catch {}
+    }
 
     return NextResponse.json({ ok: true, orden: res.orden });
   }

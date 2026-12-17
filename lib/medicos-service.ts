@@ -67,6 +67,12 @@ export interface ReservaTurnoMedicoItem {
   ordenMedica?: string;
   motivoRechazo?: string;
   estado: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+  solicitanteNombre?: string;
+  solicitanteDni?: string;
+  solicitanteNroUsuario?: string;
+  solicitanteEmail?: string;
   nombreMedico?: string;
   createdAt?: string;
 }
@@ -772,7 +778,7 @@ export async function listarReservasDeMedico(idMedico: number): Promise<ReservaT
     try {
       return await ejecutarConAutoHealPG(pool, async (p) => {
         const res = await p.query(
-          `SELECT "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "createdAt"
+          `SELECT "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "esParaFamiliar", "parentescoFamiliar", "solicitanteNombre", "solicitanteDni", "solicitanteNroUsuario", "solicitanteEmail", "createdAt"
            FROM "ReservaTurnoMedico"
            WHERE "idMedico" = $1 AND "estado" NOT IN ('CANCELADO', 'RECHAZADO')
            ORDER BY "fecha" ASC, "hora" ASC`,
@@ -802,7 +808,8 @@ export async function listarReservasMedicasDeUsuario(
         const res = await p.query(
           `SELECT r."id", r."tipo", r."idMedico", r."fecha", r."hora", r."usuarioId",
                   r."nombrePaciente", r."nroUsuarioPaciente", r."dniPaciente", r."telefonoPaciente", r."ordenMedica",
-                  r."motivoRechazo", r."estado", r."createdAt",
+                  r."motivoRechazo", r."estado", r."esParaFamiliar", r."parentescoFamiliar",
+                  r."solicitanteNombre", r."solicitanteDni", r."solicitanteNroUsuario", r."solicitanteEmail", r."createdAt",
                   COALESCE(m."nombre", 'Profesional') AS "nombreMedico"
            FROM "ReservaTurnoMedico" r
            LEFT JOIN "Medico" m ON m."id" = r."idMedico"
@@ -834,7 +841,8 @@ export async function listarTodasLasReservasMedicas(): Promise<ReservaTurnoMedic
         const res = await p.query(
           `SELECT r."id", r."tipo", r."idMedico", r."fecha", r."hora", r."usuarioId",
                   r."nombrePaciente", r."nroUsuarioPaciente", r."dniPaciente", r."telefonoPaciente", r."ordenMedica",
-                  r."motivoRechazo", r."estado", r."createdAt",
+                  r."motivoRechazo", r."estado", r."esParaFamiliar", r."parentescoFamiliar",
+                  r."solicitanteNombre", r."solicitanteDni", r."solicitanteNroUsuario", r."solicitanteEmail", r."createdAt",
                   COALESCE(m."nombre", 'Profesional') AS "nombreMedico"
            FROM "ReservaTurnoMedico" r
            LEFT JOIN "Medico" m ON m."id" = r."idMedico"
@@ -870,7 +878,7 @@ export async function actualizarEstadoReservaMedico(params: {
         `UPDATE "ReservaTurnoMedico"
          SET "estado" = $1, "motivoRechazo" = $2
          WHERE "id" = $3
-         RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "createdAt"`,
+         RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "esParaFamiliar", "parentescoFamiliar", "solicitanteNombre", "solicitanteDni", "solicitanteNroUsuario", "solicitanteEmail", "createdAt"`,
         [params.estado, motivoLimpio, params.id]
       );
       if (res.rows.length === 0) {
@@ -980,7 +988,7 @@ export async function reasignarReservaMedico(params: {
           `UPDATE "ReservaTurnoMedico"
            SET "idMedico" = $1, "fecha" = $2, "hora" = $3
            WHERE "id" = $4
-           RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "createdAt"`,
+           RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "esParaFamiliar", "parentescoFamiliar", "solicitanteNombre", "solicitanteDni", "solicitanteNroUsuario", "solicitanteEmail", "createdAt"`,
           [medicoNuevo.id, fechaFinal, horaFinal, actual.id]
         );
         return res.rows[0] as ReservaTurnoMedicoItem | undefined;
@@ -1038,11 +1046,23 @@ export async function crearReservaTurnoMedico(params: {
   dniPaciente: string;
   telefonoPaciente?: string;
   ordenMedica: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+  solicitanteNombre?: string;
+  solicitanteDni?: string;
+  solicitanteNroUsuario?: string;
+  solicitanteEmail?: string;
 }): Promise<{ ok: boolean; reserva?: ReservaTurnoMedicoItem; error?: string; status?: number }> {
   const nombrePacienteLimpio = String(params.nombrePaciente || "").trim();
   const nroUsuarioLimpio = String(params.nroUsuarioPaciente || "").trim();
   const dniLimpio = String(params.dniPaciente || "").trim();
   const ordenMedicaLimpia = String(params.ordenMedica || "").trim();
+  const esParaFamiliar = Boolean(params.esParaFamiliar);
+  const parentescoFamiliarLimpio = esParaFamiliar ? String(params.parentescoFamiliar || "").trim() : "";
+  const solicitanteNombreLimpio = String(params.solicitanteNombre || "").trim();
+  const solicitanteDniLimpio = String(params.solicitanteDni || "").trim();
+  const solicitanteNroUsuarioLimpio = String(params.solicitanteNroUsuario || "").trim();
+  const solicitanteEmailLimpio = String(params.solicitanteEmail || "").trim();
 
   if (!nombrePacienteLimpio) {
     return { ok: false, error: "Ingresá el nombre y apellido del paciente.", status: 400 };
@@ -1097,9 +1117,9 @@ export async function crearReservaTurnoMedico(params: {
     try {
       const reservaPg = await ejecutarConAutoHealPG(pool, async (p) => {
         const ins = await p.query(
-          `INSERT INTO "ReservaTurnoMedico" ("tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado")
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '', 'EN_REVISION')
-           RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "createdAt"`,
+          `INSERT INTO "ReservaTurnoMedico" ("tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "esParaFamiliar", "parentescoFamiliar", "solicitanteNombre", "solicitanteDni", "solicitanteNroUsuario", "solicitanteEmail")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, '', 'EN_REVISION', $11, $12, $13, $14, $15, $16)
+           RETURNING "id", "tipo", "idMedico", "fecha", "hora", "usuarioId", "nombrePaciente", "nroUsuarioPaciente", "dniPaciente", "telefonoPaciente", "ordenMedica", "motivoRechazo", "estado", "esParaFamiliar", "parentescoFamiliar", "solicitanteNombre", "solicitanteDni", "solicitanteNroUsuario", "solicitanteEmail", "createdAt"`,
           [
             medico.tipoMedico,
             medico.id,
@@ -1111,6 +1131,12 @@ export async function crearReservaTurnoMedico(params: {
             dniLimpio,
             (params.telefonoPaciente || "").trim(),
             ordenMedicaLimpia,
+            esParaFamiliar,
+            parentescoFamiliarLimpio,
+            solicitanteNombreLimpio,
+            solicitanteDniLimpio,
+            solicitanteNroUsuarioLimpio,
+            solicitanteEmailLimpio,
           ]
         );
         return ins.rows[0] as ReservaTurnoMedicoItem;
@@ -1156,6 +1182,12 @@ export async function crearReservaTurnoMedico(params: {
     ordenMedica: ordenMedicaLimpia,
     motivoRechazo: "",
     estado: "EN_REVISION",
+    esParaFamiliar,
+    parentescoFamiliar: parentescoFamiliarLimpio,
+    solicitanteNombre: solicitanteNombreLimpio,
+    solicitanteDni: solicitanteDniLimpio,
+    solicitanteNroUsuario: solicitanteNroUsuarioLimpio,
+    solicitanteEmail: solicitanteEmailLimpio,
     createdAt: new Date().toISOString(),
   };
   fb.reservas.push(nueva);

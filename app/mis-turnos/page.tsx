@@ -65,11 +65,15 @@ export default function MisTurnosPage() {
       id: number;
       tipo: string;
       nombreMedico?: string;
+      nombrePaciente?: string;
+      dniPaciente?: string;
       fecha: string;
       hora: string;
       estado: string;
       motivoRechazo?: string;
       ordenMedica?: string;
+      esParaFamiliar?: boolean;
+      parentescoFamiliar?: string;
     }>
   >([]);
   const [seccionActiva, setSeccionActiva] = useState<AreaGestion | null>(null);
@@ -580,10 +584,31 @@ export default function MisTurnosPage() {
                         >
                           {tm.tipo}
                         </span>
+                        {tm.esParaFamiliar && (
+                          <span
+                            style={{
+                              padding: "3px 10px",
+                              borderRadius: 999,
+                              background: "#ede9fe",
+                              border: "1px solid #c4b5fd",
+                              color: "#5b21b6",
+                              fontSize: 11,
+                              fontWeight: 800,
+                            }}
+                          >
+                            👨‍👩‍👧 Para familiar{tm.parentescoFamiliar ? ` (${tm.parentescoFamiliar})` : ""}
+                          </span>
+                        )}
                       </div>
                       <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
                         {tm.nombreMedico || "Profesional"} · {tm.fecha} a las {tm.hora} hs
                       </div>
+                      {tm.esParaFamiliar && tm.nombrePaciente && (
+                        <div style={{ fontSize: 13, color: "#5b21b6", marginTop: 3, fontWeight: 700 }}>
+                          Paciente: {tm.nombrePaciente}
+                          {tm.dniPaciente ? ` (DNI ${tm.dniPaciente})` : ""}
+                        </div>
+                      )}
                       {tm.motivoRechazo && (
                         <div style={{ fontSize: 13, color: "#991b1b", marginTop: 4, fontWeight: 600 }}>
                           Motivo: {tm.motivoRechazo}
@@ -1667,8 +1692,29 @@ export default function MisTurnosPage() {
                         }}
                       >
                         <div>
-                          <strong>Pasajero:</strong> {orden.nombre} (DNI{" "}
-                          {orden.dni})
+                          <strong>
+                            {orden.esParaFamiliar
+                              ? `Pasajero (Familiar${orden.parentescoFamiliar ? ` · ${orden.parentescoFamiliar}` : ""}):`
+                              : "Pasajero:"}
+                          </strong>{" "}
+                          {orden.nombre} (DNI {orden.dni})
+                          {orden.esParaFamiliar && (
+                            <span
+                              style={{
+                                marginLeft: 8,
+                                padding: "2px 8px",
+                                borderRadius: 999,
+                                background: "#ede9fe",
+                                border: "1px solid #c4b5fd",
+                                color: "#5b21b6",
+                                fontSize: 11,
+                                fontWeight: 800,
+                                display: "inline-block",
+                              }}
+                            >
+                              👨‍👩‍👧 Solicitado para familiar
+                            </span>
+                          )}
                         </div>
                         <div>
                           <strong>Motivo / Servicio:</strong> {orden.motivo}

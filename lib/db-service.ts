@@ -34,6 +34,16 @@ export const publicoWebViajesStore = new Map<number, boolean>();
 export const gmailsPorOrdenStore = new Map<number, string>();
 // Almacén en memoria para registrar si la orden viaja con acompañante (descuenta 2 lugares)
 export const acompanantesStore = new Map<number, boolean>();
+// Almacén en memoria para registrar cuando un usuario solicita el traslado para un familiar (otra persona)
+export interface FamiliarOrdenData {
+  esParaFamiliar: boolean;
+  parentescoFamiliar?: string | null;
+  solicitanteNombre?: string | null;
+  solicitanteDni?: string | null;
+  solicitanteNroUsuario?: string | null;
+  solicitanteEmail?: string | null;
+}
+export const familiaresPorOrdenStore = new Map<number, FamiliarOrdenData>();
 // Almacén en memoria para registrar la dirección exacta de retiro a domicilio (y coordenadas)
 export const direccionesRetiroStore = new Map<
   number,
@@ -214,6 +224,20 @@ function aplicarStoresDesdeObjeto(data: any) {
       acompanantesStore.set(Number(k), Boolean(v));
     });
   }
+  if (data.familiaresPorOrden) {
+    Object.entries(data.familiaresPorOrden).forEach(([k, v]: [string, any]) => {
+      if (v && typeof v === "object") {
+        familiaresPorOrdenStore.set(Number(k), {
+          esParaFamiliar: Boolean(v.esParaFamiliar),
+          parentescoFamiliar: v.parentescoFamiliar ? String(v.parentescoFamiliar) : null,
+          solicitanteNombre: v.solicitanteNombre ? String(v.solicitanteNombre) : null,
+          solicitanteDni: v.solicitanteDni ? String(v.solicitanteDni) : null,
+          solicitanteNroUsuario: v.solicitanteNroUsuario ? String(v.solicitanteNroUsuario) : null,
+          solicitanteEmail: v.solicitanteEmail ? String(v.solicitanteEmail) : null,
+        });
+      }
+    });
+  }
   if (data.gmails) {
     Object.entries(data.gmails).forEach(([k, v]) => {
       gmailsPorOrdenStore.set(Number(k), String(v));
@@ -296,6 +320,7 @@ function aplicarStoresDesdeObjeto(data: any) {
 function serializarStoresObjeto() {
   return {
     acompanantes: Object.fromEntries(acompanantesStore.entries()),
+    familiaresPorOrden: Object.fromEntries(familiaresPorOrdenStore.entries()),
     gmails: Object.fromEntries(gmailsPorOrdenStore.entries()),
     motivos: Object.fromEntries(motivosRechazoStore.entries()),
     fechasViajes: Object.fromEntries(fechasViajesStore.entries()),
@@ -836,6 +861,7 @@ export async function obtenerEstadoGeneral(options?: {
 
     const ordenesRaw = await db.orm.public.Orden.orderBy((o) => o.id.asc()).all();
     const usuarioMap = new Map(usuarios.map((u) => [u.id, u.gmail]));
+    const usuarioObjMap = new Map(usuarios.map((u) => [u.id, u]));
     let huboCambioAcomp = false;
 
     // Sincronización bidireccional con PostgreSQL para el acompañante:
@@ -874,6 +900,9 @@ export async function obtenerEstadoGeneral(options?: {
 
       const dirInfo = direccionesRetiroStore.get(oid);
       const ordenSeq = ordenParadasStore.get(oid);
+      const famInfo = familiaresPorOrdenStore.get(oid);
+      const userTitular = o.usuarioId ? usuarioObjMap.get(o.usuarioId) : undefined;
+      const esParaFamiliar = Boolean(famInfo?.esParaFamiliar || (o as any).esParaFamiliar);
 
       return {
         ...o,
@@ -889,6 +918,24 @@ export async function obtenerEstadoGeneral(options?: {
         latRetiro: dirInfo?.lat ?? (o as any).latRetiro ?? undefined,
         lngRetiro: dirInfo?.lng ?? (o as any).lngRetiro ?? undefined,
         ordenParada: ordenSeq ?? (o as any).ordenParada ?? undefined,
+        esParaFamiliar,
+        parentescoFamiliar: famInfo?.parentescoFamiliar || (o as any).parentescoFamiliar || null,
+        solicitanteNombre:
+          famInfo?.solicitanteNombre ||
+          (o as any).solicitanteNombre ||
+          (esParaFamiliar && userTitular ? userTitular.nombre : null),
+        solicitanteDni:
+          famInfo?.solicitanteDni ||
+          (o as any).solicitanteDni ||
+          (esParaFamiliar && userTitular ? userTitular.dni || null : null),
+        solicitanteNroUsuario:
+          famInfo?.solicitanteNroUsuario ||
+          (o as any).solicitanteNroUsuario ||
+          (esParaFamiliar && userTitular ? userTitular.nroUsuario || null : null),
+        solicitanteEmail:
+          famInfo?.solicitanteEmail ||
+          (o as any).solicitanteEmail ||
+          (esParaFamiliar && userTitular ? userTitular.gmail || null : null),
       };
     });
 
@@ -944,6 +991,7 @@ export async function obtenerEstadoGeneral(options?: {
     ultimoErrorPostgres = dbErr?.message || String(dbErr) || "Error de conexión a PostgreSQL";
     console.error("[DB] Error leyendo PostgreSQL en obtenerEstadoGeneral (usando fallback en memoria):", dbErr);
     const usuarioMap = new Map(store.usuarios.map((u) => [u.id, u.gmail]));
+    const usuarioObjMap = new Map(store.usuarios.map((u) => [u.id, u]));
     const viajesDiarios: ViajeDiarioItem[] = store.viajesDiarios.map((v) => {
       const vid = Number(v.id);
       const matchFecha = (v.destino || "").match(/\[FECHA:(\d{4}-\d{2}-\d{2})\]/);
@@ -981,6 +1029,9 @@ export async function obtenerEstadoGeneral(options?: {
       const motivoLimpio = motivoRaw.replace(/\s*\[ACOMP\]/g, "").trim();
       const dirInfo = direccionesRetiroStore.get(oid);
       const ordenSeq = ordenParadasStore.get(oid);
+      const famInfo = familiaresPorOrdenStore.get(oid);
+      const userTitular = o.usuarioId ? usuarioObjMap.get(o.usuarioId) : undefined;
+      const esParaFamiliar = Boolean(famInfo?.esParaFamiliar || o.esParaFamiliar);
       return {
         ...o,
         motivo: motivoLimpio,
@@ -995,6 +1046,24 @@ export async function obtenerEstadoGeneral(options?: {
         latRetiro: dirInfo?.lat ?? o.latRetiro ?? undefined,
         lngRetiro: dirInfo?.lng ?? o.lngRetiro ?? undefined,
         ordenParada: ordenSeq ?? o.ordenParada ?? undefined,
+        esParaFamiliar,
+        parentescoFamiliar: famInfo?.parentescoFamiliar || o.parentescoFamiliar || null,
+        solicitanteNombre:
+          famInfo?.solicitanteNombre ||
+          o.solicitanteNombre ||
+          (esParaFamiliar && userTitular ? userTitular.nombre : null),
+        solicitanteDni:
+          famInfo?.solicitanteDni ||
+          o.solicitanteDni ||
+          (esParaFamiliar && userTitular ? userTitular.dni || null : null),
+        solicitanteNroUsuario:
+          famInfo?.solicitanteNroUsuario ||
+          o.solicitanteNroUsuario ||
+          (esParaFamiliar && userTitular ? userTitular.nroUsuario || null : null),
+        solicitanteEmail:
+          famInfo?.solicitanteEmail ||
+          o.solicitanteEmail ||
+          (esParaFamiliar && userTitular ? userTitular.gmail || null : null),
       };
     });
 
@@ -2915,6 +2984,7 @@ export async function marcarViajeComoRealizadoDB(
       motivosRechazoStore.delete(p.id);
       gmailsPorOrdenStore.delete(p.id);
       acompanantesStore.delete(p.id);
+      familiaresPorOrdenStore.delete(p.id);
     }
 
     // 3. Eliminar el viaje diario activo en la BD para que desaparezca definitivamente de los viajes publicados hoy
@@ -3143,6 +3213,12 @@ export async function crearOrdenDB(input: {
   direccionRetiro?: string | null;
   latRetiro?: number | null;
   lngRetiro?: number | null;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string | null;
+  solicitanteNombre?: string | null;
+  solicitanteDni?: string | null;
+  solicitanteNroUsuario?: string | null;
+  solicitanteEmail?: string | null;
 }): Promise<{ ok: boolean; orden?: OrdenItem; error?: string }> {
   const hoyStr = obtenerFechaLocalActual();
   const horaActualStr = obtenerHoraLocalActual();
@@ -3168,22 +3244,47 @@ export async function crearOrdenDB(input: {
     : null;
   const userGmail = input.gmail?.trim().toLowerCase() || (usuarioEncontrado ? usuarioEncontrado.gmail : undefined);
 
-  // 1. Evitar inscripciones duplicadas con el mismo Gmail para el mismo viaje
-  if (input.viajeDiarioId && userGmail) {
+  const esParaFamiliar = Boolean(input.esParaFamiliar);
+  const dniPasajeroNorm = normalizarDni(input.dni);
+
+  // 1. Evitar inscripciones duplicadas en el mismo viaje:
+  // - Si es para un familiar, evitar duplicar el mismo DNI de pasajero en ese viaje (permitiendo anotar a un familiar aunque el titular también viaje).
+  // - Si es para sí mismo, evitar duplicar con el mismo Gmail (en órdenes propias) o el mismo DNI.
+  if (input.viajeDiarioId) {
     const targetViajeId = Number(input.viajeDiarioId);
-    const yaInscripto = estadoActual.ordenes.some((o) => {
-      const oGmail = (o.gmail || gmailsPorOrdenStore.get(o.id) || "").trim().toLowerCase();
-      return (
-        o.viajeDiarioId === targetViajeId &&
-        oGmail === userGmail &&
-        o.estado !== "RECHAZADA"
-      );
-    });
-    if (yaInscripto) {
-      return {
-        ok: false,
-        error: "Ya contás con una solicitud registrada o confirmada para este viaje con tu cuenta de correo.",
-      };
+    if (esParaFamiliar) {
+      const yaInscriptoDni =
+        dniPasajeroNorm.length > 0 &&
+        estadoActual.ordenes.some((o) => {
+          return (
+            o.viajeDiarioId === targetViajeId &&
+            o.estado !== "RECHAZADA" &&
+            normalizarDni(o.dni) === dniPasajeroNorm
+          );
+        });
+      if (yaInscriptoDni) {
+        return {
+          ok: false,
+          error: "Ya existe una solicitud registrada o confirmada para ese familiar (DNI) en este viaje.",
+        };
+      }
+    } else if (userGmail) {
+      const yaInscripto = estadoActual.ordenes.some((o) => {
+        const oGmail = (o.gmail || gmailsPorOrdenStore.get(o.id) || "").trim().toLowerCase();
+        const oEsFam = Boolean(o.esParaFamiliar || familiaresPorOrdenStore.get(o.id)?.esParaFamiliar);
+        return (
+          o.viajeDiarioId === targetViajeId &&
+          !oEsFam &&
+          oGmail === userGmail &&
+          o.estado !== "RECHAZADA"
+        );
+      });
+      if (yaInscripto) {
+        return {
+          ok: false,
+          error: "Ya contás con una solicitud registrada o confirmada para este viaje con tu cuenta de correo.",
+        };
+      }
     }
   }
 
@@ -3216,6 +3317,21 @@ export async function crearOrdenDB(input: {
     ? `${input.motivo.trim()} [ACOMP]`
     : input.motivo.trim();
 
+  const familiarMeta: FamiliarOrdenData | null = esParaFamiliar
+    ? {
+        esParaFamiliar: true,
+        parentescoFamiliar: input.parentescoFamiliar?.trim() || "Familiar",
+        solicitanteNombre:
+          input.solicitanteNombre?.trim() || usuarioEncontrado?.nombre || null,
+        solicitanteDni:
+          input.solicitanteDni?.trim() || usuarioEncontrado?.dni || null,
+        solicitanteNroUsuario:
+          input.solicitanteNroUsuario?.trim() || usuarioEncontrado?.nroUsuario || null,
+        solicitanteEmail:
+          input.solicitanteEmail?.trim() || userGmail || usuarioEncontrado?.gmail || null,
+      }
+    : null;
+
   try {
     const orden = await db.orm.public.Orden.create({
       nombre: input.nombre.trim(),
@@ -3235,6 +3351,9 @@ export async function crearOrdenDB(input: {
       gmailsPorOrdenStore.set(orden.id, userGmail);
     }
     acompanantesStore.set(orden.id, esAcompanante);
+    if (familiarMeta) {
+      familiaresPorOrdenStore.set(orden.id, familiarMeta);
+    }
     if (input.direccionRetiro) {
       direccionesRetiroStore.set(orden.id, {
         direccion: input.direccionRetiro.trim(),
@@ -3255,6 +3374,12 @@ export async function crearOrdenDB(input: {
         direccionRetiro: input.direccionRetiro?.trim() || null,
         latRetiro: input.latRetiro != null ? Number(input.latRetiro) : null,
         lngRetiro: input.lngRetiro != null ? Number(input.lngRetiro) : null,
+        esParaFamiliar,
+        parentescoFamiliar: familiarMeta?.parentescoFamiliar || null,
+        solicitanteNombre: familiarMeta?.solicitanteNombre || null,
+        solicitanteDni: familiarMeta?.solicitanteDni || null,
+        solicitanteNroUsuario: familiarMeta?.solicitanteNroUsuario || null,
+        solicitanteEmail: familiarMeta?.solicitanteEmail || null,
       },
     };
   } catch {
@@ -3281,11 +3406,20 @@ export async function crearOrdenDB(input: {
       direccionRetiro: input.direccionRetiro?.trim() || null,
       latRetiro: input.latRetiro != null ? Number(input.latRetiro) : null,
       lngRetiro: input.lngRetiro != null ? Number(input.lngRetiro) : null,
+      esParaFamiliar,
+      parentescoFamiliar: familiarMeta?.parentescoFamiliar || null,
+      solicitanteNombre: familiarMeta?.solicitanteNombre || null,
+      solicitanteDni: familiarMeta?.solicitanteDni || null,
+      solicitanteNroUsuario: familiarMeta?.solicitanteNroUsuario || null,
+      solicitanteEmail: familiarMeta?.solicitanteEmail || null,
     };
     if (userGmail) {
       gmailsPorOrdenStore.set(nextId, userGmail);
     }
     acompanantesStore.set(nextId, esAcompanante);
+    if (familiarMeta) {
+      familiaresPorOrdenStore.set(nextId, familiarMeta);
+    }
     if (input.direccionRetiro) {
       direccionesRetiroStore.set(nextId, {
         direccion: input.direccionRetiro.trim(),

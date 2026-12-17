@@ -58,6 +58,8 @@ export async function GET(req: NextRequest) {
               estado: "PASADO",
               gmail: p.gmail,
               viajeDiarioId: null,
+              esParaFamiliar: Boolean(p.esParaFamiliar),
+              parentescoFamiliar: p.parentescoFamiliar || null,
             });
           }
         }

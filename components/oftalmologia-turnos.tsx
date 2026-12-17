@@ -46,6 +46,16 @@ export interface EspecialidadTurnosProps {
   glow?: string;
 }
 
+const PARENTESCOS_FAMILIAR = [
+  "Hijo/a",
+  "Padre / Madre",
+  "Cónyuge / Pareja",
+  "Hermano/a",
+  "Abuelo/a",
+  "Nieto/a",
+  "Otro familiar",
+];
+
 const MESES = [
   "Enero",
   "Febrero",
@@ -140,10 +150,19 @@ export default function OftalmologiaTurnos({
   const [vistaMovil, setVistaMovil] = useState<"mes" | "dia">("mes");
   const [diaDesplegado, setDiaDesplegado] = useState<string | null>(null);
   const [seleccion, setSeleccion] = useState<{ fecha: string; hora: string } | null>(null);
+  const [esParaFamiliar, setEsParaFamiliar] = useState(false);
+  const [parentescoFamiliar, setParentescoFamiliar] = useState("");
   const [nombrePaciente, setNombrePaciente] = useState("");
   const [nroUsuarioPaciente, setNroUsuarioPaciente] = useState("");
   const [dniPaciente, setDniPaciente] = useState("");
+  const [telefonoPaciente, setTelefonoPaciente] = useState("");
   const [ordenMedica, setOrdenMedica] = useState<{ nombre: string; dataUrl: string } | null>(null);
+  const perfilUsuarioRef = useRef<{
+    nombre: string;
+    nroUsuario: string;
+    dni: string;
+    telefono: string;
+  }>({ nombre: "", nroUsuario: "", dni: "", telefono: "" });
 
   const [reservando, setReservando] = useState(false);
   const [msgOk, setMsgOk] = useState<string | null>(null);
@@ -172,9 +191,17 @@ export default function OftalmologiaTurnos({
           return;
         }
         setAutenticado(true);
-        if (u.nombre || u.name) setNombrePaciente((prev) => prev || String(u.nombre || u.name));
-        if (u.nroUsuario) setNroUsuarioPaciente((prev) => prev || String(u.nroUsuario));
-        if (u.dni) setDniPaciente((prev) => prev || String(u.dni));
+        const perfil = {
+          nombre: u.nombre || u.name ? String(u.nombre || u.name) : "",
+          nroUsuario: u.nroUsuario ? String(u.nroUsuario) : "",
+          dni: u.dni ? String(u.dni) : "",
+          telefono: u.telefono ? String(u.telefono) : "",
+        };
+        perfilUsuarioRef.current = perfil;
+        if (perfil.nombre) setNombrePaciente((prev) => prev || perfil.nombre);
+        if (perfil.nroUsuario) setNroUsuarioPaciente((prev) => prev || perfil.nroUsuario);
+        if (perfil.dni) setDniPaciente((prev) => prev || perfil.dni);
+        if (perfil.telefono) setTelefonoPaciente((prev) => prev || perfil.telefono);
       })
       .catch(() => setAutenticado(false));
   }, []);
@@ -354,22 +381,60 @@ export default function OftalmologiaTurnos({
     }, 80);
   }
 
+  function cambiarTipoDestinatario(paraFamiliar: boolean) {
+    setEsParaFamiliar(paraFamiliar);
+    setMsgErr(null);
+    if (paraFamiliar) {
+      setParentescoFamiliar("");
+      setNombrePaciente("");
+      setNroUsuarioPaciente("");
+      setDniPaciente("");
+      setTelefonoPaciente("");
+    } else {
+      setParentescoFamiliar("");
+      setNombrePaciente(perfilUsuarioRef.current.nombre);
+      setNroUsuarioPaciente(perfilUsuarioRef.current.nroUsuario);
+      setDniPaciente(perfilUsuarioRef.current.dni);
+      setTelefonoPaciente(perfilUsuarioRef.current.telefono);
+    }
+  }
+
   async function confirmarReserva() {
     if (!medicoActivo || !seleccion) return;
+    if (esParaFamiliar && !parentescoFamiliar.trim()) {
+      setMsgErr("Seleccioná el parentesco del familiar para solicitar el turno.");
+      return;
+    }
     if (!nombrePaciente.trim()) {
-      setMsgErr("Ingresá tu nombre y apellido para solicitar el turno.");
+      setMsgErr(
+        esParaFamiliar
+          ? "Ingresá el nombre y apellido del familiar para solicitar el turno."
+          : "Ingresá tu nombre y apellido para solicitar el turno."
+      );
       return;
     }
     if (!nroUsuarioPaciente.trim()) {
-      setMsgErr("Ingresá tu número de usuario para solicitar el turno.");
+      setMsgErr(
+        esParaFamiliar
+          ? "Ingresá el número de usuario / socio del familiar para solicitar el turno."
+          : "Ingresá tu número de usuario para solicitar el turno."
+      );
       return;
     }
     if (!dniPaciente.trim()) {
-      setMsgErr("Ingresá tu DNI para solicitar el turno.");
+      setMsgErr(
+        esParaFamiliar
+          ? "Ingresá el DNI del familiar para solicitar el turno."
+          : "Ingresá tu DNI para solicitar el turno."
+      );
       return;
     }
     if (!ordenMedica?.dataUrl) {
-      setMsgErr("Es obligatorio adjuntar la foto de tu orden médica para confirmar el turno.");
+      setMsgErr(
+        esParaFamiliar
+          ? "Es obligatorio adjuntar la foto de la orden médica del familiar para confirmar el turno."
+          : "Es obligatorio adjuntar la foto de tu orden médica para confirmar el turno."
+      );
       return;
     }
     setReservando(true);
@@ -388,7 +453,10 @@ export default function OftalmologiaTurnos({
           nombrePaciente: nombrePaciente.trim(),
           nroUsuarioPaciente: nroUsuarioPaciente.trim(),
           dniPaciente: dniPaciente.trim(),
+          telefonoPaciente: telefonoPaciente.trim(),
           ordenMedica: ordenMedica.dataUrl,
+          esParaFamiliar,
+          parentescoFamiliar: esParaFamiliar ? parentescoFamiliar.trim() : "",
         }),
       });
       const data = await res.json();
@@ -404,12 +472,19 @@ export default function OftalmologiaTurnos({
       }
 
       setMsgOk(
-        `¡Solicitud enviada! Tu turno con ${medicoActivo.nombre} para el ${formatearFechaAmigable(
-          seleccion.fecha
-        )} a las ${seleccion.hora} hs quedó en revisión. Podés ver el estado en "Mis Turnos".`
+        esParaFamiliar
+          ? `¡Solicitud enviada para tu familiar (${nombrePaciente.trim()} · ${parentescoFamiliar})! El turno con ${medicoActivo.nombre} para el ${formatearFechaAmigable(
+              seleccion.fecha
+            )} a las ${seleccion.hora} hs quedó en revisión. Podés ver el estado en "Mis Turnos".`
+          : `¡Solicitud enviada! Tu turno con ${medicoActivo.nombre} para el ${formatearFechaAmigable(
+              seleccion.fecha
+            )} a las ${seleccion.hora} hs quedó en revisión. Podés ver el estado en "Mis Turnos".`
       );
       setSeleccion(null);
       setOrdenMedica(null);
+      if (esParaFamiliar) {
+        cambiarTipoDestinatario(false);
+      }
       await cargarMedicos(true);
     } catch {
       setMsgErr("Error de conexión al confirmar el turno.");
@@ -438,7 +513,8 @@ export default function OftalmologiaTurnos({
     Boolean(ordenMedica) &&
     Boolean(nombrePaciente.trim()) &&
     Boolean(nroUsuarioPaciente.trim()) &&
-    Boolean(dniPaciente.trim());
+    Boolean(dniPaciente.trim()) &&
+    (!esParaFamiliar || Boolean(parentescoFamiliar.trim()));
 
   if (cargando) {
     return (
@@ -1248,6 +1324,76 @@ export default function OftalmologiaTurnos({
                 <strong>{medicoActivo.nombre}</strong>
               </div>
 
+              {/* SELECTOR: PARA MÍ O PARA UN FAMILIAR */}
+              <div
+                style={{
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  background: esParaFamiliar ? "#f5f3ff" : "#f8fafc",
+                  border: esParaFamiliar ? "1.5px solid #a78bfa" : `1px solid ${border}`,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div style={{ fontSize: 12.5, fontWeight: 800, color: esParaFamiliar ? "#5b21b6" : deep }}>
+                  ¿Para quién es este turno?
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => cambiarTipoDestinatario(false)}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      border: !esParaFamiliar ? `2px solid ${deep}` : "1px solid #cbd5e1",
+                      background: !esParaFamiliar ? soft : "#ffffff",
+                      color: !esParaFamiliar ? deep : "#475569",
+                      fontWeight: 800,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    👤 Para mí
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => cambiarTipoDestinatario(true)}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      border: esParaFamiliar ? "2px solid #7c3aed" : "1px solid #cbd5e1",
+                      background: esParaFamiliar ? "#ede9fe" : "#ffffff",
+                      color: esParaFamiliar ? "#5b21b6" : "#475569",
+                      fontWeight: 800,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    👨‍👩‍👧 Para un familiar
+                  </button>
+                </div>
+
+                {esParaFamiliar && (
+                  <div
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      background: "#ffffff",
+                      border: "1px solid #ddd6fe",
+                      color: "#4c1d95",
+                      fontSize: 12.5,
+                      lineHeight: 1.45,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Completá abajo los <strong>datos del familiar</strong> que asistirá al turno. Al administrador se le informará que la solicitud fue hecha desde tu cuenta para otra persona.
+                  </div>
+                )}
+              </div>
+
               <div
                 style={{
                   display: "grid",
@@ -1255,6 +1401,46 @@ export default function OftalmologiaTurnos({
                   gap: 10,
                 }}
               >
+                {esParaFamiliar && (
+                  <div>
+                    <label
+                      htmlFor="select-parentesco-familiar"
+                      style={{
+                        display: "block",
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        color: "#5b21b6",
+                        marginBottom: 4,
+                      }}
+                    >
+                      Parentesco / Vínculo *
+                    </label>
+                    <select
+                      id="select-parentesco-familiar"
+                      required
+                      value={parentescoFamiliar}
+                      onChange={(e) => setParentescoFamiliar(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "9px 11px",
+                        borderRadius: 10,
+                        border: "1.5px solid #c4b5fd",
+                        background: "#ffffff",
+                        color: "#1e293b",
+                        fontSize: 13.5,
+                        outline: "none",
+                      }}
+                    >
+                      <option value="">Seleccioná el vínculo...</option>
+                      {PARENTESCOS_FAMILIAR.map((p) => (
+                        <option key={p} value={p}>
+                          {p}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
                 <div>
                   <label
                     htmlFor="input-nombre-paciente"
@@ -1262,11 +1448,11 @@ export default function OftalmologiaTurnos({
                       display: "block",
                       fontSize: 12.5,
                       fontWeight: 800,
-                      color: deep,
+                      color: esParaFamiliar ? "#5b21b6" : deep,
                       marginBottom: 4,
                     }}
                   >
-                    Nombre y apellido *
+                    {esParaFamiliar ? "Nombre y apellido del familiar *" : "Nombre y apellido *"}
                   </label>
                   <input
                     id="input-nombre-paciente"
@@ -1274,12 +1460,12 @@ export default function OftalmologiaTurnos({
                     required
                     value={nombrePaciente}
                     onChange={(e) => setNombrePaciente(e.target.value)}
-                    placeholder="Ej. Juan Pérez"
+                    placeholder={esParaFamiliar ? "Ej. María Gómez" : "Ej. Juan Pérez"}
                     style={{
                       width: "100%",
                       padding: "9px 11px",
                       borderRadius: 10,
-                      border: `1px solid ${border}`,
+                      border: `1px solid ${esParaFamiliar ? "#c4b5fd" : border}`,
                       background: "#ffffff",
                       color: "#1e293b",
                       fontSize: 13.5,
@@ -1295,11 +1481,11 @@ export default function OftalmologiaTurnos({
                       display: "block",
                       fontSize: 12.5,
                       fontWeight: 800,
-                      color: deep,
+                      color: esParaFamiliar ? "#5b21b6" : deep,
                       marginBottom: 4,
                     }}
                   >
-                    N° de usuario *
+                    {esParaFamiliar ? "N° de usuario / socio del familiar *" : "N° de usuario *"}
                   </label>
                   <input
                     id="input-nro-usuario-paciente"
@@ -1312,7 +1498,7 @@ export default function OftalmologiaTurnos({
                       width: "100%",
                       padding: "9px 11px",
                       borderRadius: 10,
-                      border: `1px solid ${border}`,
+                      border: `1px solid ${esParaFamiliar ? "#c4b5fd" : border}`,
                       background: "#ffffff",
                       color: "#1e293b",
                       fontSize: 13.5,
@@ -1328,11 +1514,11 @@ export default function OftalmologiaTurnos({
                       display: "block",
                       fontSize: 12.5,
                       fontWeight: 800,
-                      color: deep,
+                      color: esParaFamiliar ? "#5b21b6" : deep,
                       marginBottom: 4,
                     }}
                   >
-                    DNI *
+                    {esParaFamiliar ? "DNI del familiar *" : "DNI *"}
                   </label>
                   <input
                     id="input-dni-paciente"
@@ -1345,7 +1531,7 @@ export default function OftalmologiaTurnos({
                       width: "100%",
                       padding: "9px 11px",
                       borderRadius: 10,
-                      border: `1px solid ${border}`,
+                      border: `1px solid ${esParaFamiliar ? "#c4b5fd" : border}`,
                       background: "#ffffff",
                       color: "#1e293b",
                       fontSize: 13.5,
@@ -1353,6 +1539,40 @@ export default function OftalmologiaTurnos({
                     }}
                   />
                 </div>
+
+                {esParaFamiliar && (
+                  <div>
+                    <label
+                      htmlFor="input-telefono-paciente"
+                      style={{
+                        display: "block",
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        color: "#5b21b6",
+                        marginBottom: 4,
+                      }}
+                    >
+                      Teléfono del familiar (opcional)
+                    </label>
+                    <input
+                      id="input-telefono-paciente"
+                      type="tel"
+                      value={telefonoPaciente}
+                      onChange={(e) => setTelefonoPaciente(e.target.value)}
+                      placeholder="Ej. 3487 123456"
+                      style={{
+                        width: "100%",
+                        padding: "9px 11px",
+                        borderRadius: 10,
+                        border: "1px solid #c4b5fd",
+                        background: "#ffffff",
+                        color: "#1e293b",
+                        fontSize: 13.5,
+                        outline: "none",
+                      }}
+                    />
+                  </div>
+                )}
               </div>
 
               <div
@@ -1373,7 +1593,9 @@ export default function OftalmologiaTurnos({
                     marginBottom: 6,
                   }}
                 >
-                  Orden médica (obligatoria) *
+                  {esParaFamiliar
+                    ? "Orden médica del familiar (obligatoria) *"
+                    : "Orden médica (obligatoria) *"}
                 </label>
                 <input
                   id="input-orden-medica-turno"

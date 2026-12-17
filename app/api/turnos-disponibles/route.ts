@@ -67,33 +67,66 @@ export async function POST(req: NextRequest) {
       ? estado.usuarios.find((u) => u.id === session.id)
       : undefined;
 
-    const nombrePaciente = String(
-      body.nombrePaciente || usuarioDb?.nombre || session.name || ""
-    ).trim();
-    const nroUsuarioPaciente = String(
-      body.nroUsuarioPaciente || usuarioDb?.nroUsuario || ""
-    ).trim();
-    const dniPaciente = String(body.dniPaciente || usuarioDb?.dni || session.dni || "").trim();
-    const telefonoPaciente = String(body.telefonoPaciente || usuarioDb?.telefono || "").trim();
+    const esParaFamiliar = Boolean(body.esParaFamiliar);
+    const parentescoFamiliar = esParaFamiliar
+      ? String(body.parentescoFamiliar || "").trim()
+      : "";
+
+    if (esParaFamiliar && !parentescoFamiliar) {
+      return NextResponse.json(
+        { error: "Seleccioná el parentesco del familiar para el que estás solicitando el turno." },
+        { status: 400 }
+      );
+    }
+
+    const nombrePaciente = esParaFamiliar
+      ? String(body.nombrePaciente || "").trim()
+      : String(body.nombrePaciente || usuarioDb?.nombre || session.name || "").trim();
+    const nroUsuarioPaciente = esParaFamiliar
+      ? String(body.nroUsuarioPaciente || "").trim()
+      : String(body.nroUsuarioPaciente || usuarioDb?.nroUsuario || "").trim();
+    const dniPaciente = esParaFamiliar
+      ? String(body.dniPaciente || "").trim()
+      : String(body.dniPaciente || usuarioDb?.dni || session.dni || "").trim();
+    const telefonoPaciente = esParaFamiliar
+      ? String(body.telefonoPaciente || "").trim()
+      : String(body.telefonoPaciente || usuarioDb?.telefono || "").trim();
 
     if (!nombrePaciente) {
       return NextResponse.json(
-        { error: "Ingresá tu nombre y apellido para solicitar el turno." },
+        {
+          error: esParaFamiliar
+            ? "Ingresá el nombre y apellido del familiar para solicitar el turno."
+            : "Ingresá tu nombre y apellido para solicitar el turno.",
+        },
         { status: 400 }
       );
     }
     if (!nroUsuarioPaciente) {
       return NextResponse.json(
-        { error: "Ingresá tu número de usuario para solicitar el turno." },
+        {
+          error: esParaFamiliar
+            ? "Ingresá el número de usuario / socio del familiar para solicitar el turno."
+            : "Ingresá tu número de usuario para solicitar el turno.",
+        },
         { status: 400 }
       );
     }
     if (!dniPaciente) {
       return NextResponse.json(
-        { error: "Ingresá tu DNI para solicitar el turno." },
+        {
+          error: esParaFamiliar
+            ? "Ingresá el DNI del familiar para solicitar el turno."
+            : "Ingresá tu DNI para solicitar el turno.",
+        },
         { status: 400 }
       );
     }
+
+    const solicitanteNombre = String(usuarioDb?.nombre || session.name || "").trim();
+    const solicitanteDni = String(usuarioDb?.dni || session.dni || "").trim();
+    const solicitanteNroUsuario = String(usuarioDb?.nroUsuario || session.nroUsuario || "").trim();
+    const solicitanteEmail = String(usuarioDb?.gmail || session.email || "").trim();
 
     const resultado = await crearReservaTurnoMedico({
       idMedico,
@@ -105,6 +138,12 @@ export async function POST(req: NextRequest) {
       dniPaciente,
       telefonoPaciente,
       ordenMedica,
+      esParaFamiliar,
+      parentescoFamiliar,
+      solicitanteNombre,
+      solicitanteDni,
+      solicitanteNroUsuario,
+      solicitanteEmail,
     });
 
     if (!resultado.ok) {

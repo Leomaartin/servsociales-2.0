@@ -18,6 +18,12 @@ interface ReservaMedicaAdmin {
   ordenMedica?: string;
   motivoRechazo?: string;
   estado: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+  solicitanteNombre?: string;
+  solicitanteDni?: string;
+  solicitanteNroUsuario?: string;
+  solicitanteEmail?: string;
   createdAt?: string;
 }
 
@@ -251,6 +257,11 @@ export default function AdminTurnosMedicos() {
           r.tipo,
           r.fecha,
           r.hora,
+          r.solicitanteNombre,
+          r.solicitanteDni,
+          r.solicitanteNroUsuario,
+          r.parentescoFamiliar,
+          r.esParaFamiliar ? "familiar otra persona" : "",
         ]
           .filter(Boolean)
           .join(" ")
@@ -617,7 +628,51 @@ export default function AdminTurnosMedicos() {
                     >
                       {formatearFechaCorta(r.fecha)} · {r.hora} hs
                     </span>
+                    {r.esParaFamiliar && (
+                      <span
+                        style={{
+                          padding: "3px 10px",
+                          borderRadius: 999,
+                          background: "#ede9fe",
+                          border: "1px solid #c4b5fd",
+                          color: "#5b21b6",
+                          fontSize: 11,
+                          fontWeight: 900,
+                        }}
+                      >
+                        👨‍👩‍👧 SOLICITADO PARA UN FAMILIAR{r.parentescoFamiliar ? ` (${r.parentescoFamiliar})` : ""}
+                      </span>
+                    )}
                   </div>
+
+                  {r.esParaFamiliar && (
+                    <div
+                      style={{
+                        marginBottom: 10,
+                        padding: "9px 12px",
+                        borderRadius: 11,
+                        background: "#f5f3ff",
+                        border: "1.5px solid #c4b5fd",
+                        color: "#4c1d95",
+                        fontSize: 12.5,
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      <div style={{ fontWeight: 900, marginBottom: 2 }}>
+                        ⚠ Turno solicitado para otra persona (no para el usuario titular)
+                      </div>
+                      <div>
+                        <strong>Solicitado por:</strong>{" "}
+                        {r.solicitanteNombre || "Usuario registrado"}
+                        {r.solicitanteDni ? ` · DNI ${r.solicitanteDni}` : ""}
+                        {r.solicitanteNroUsuario ? ` · N° ${r.solicitanteNroUsuario}` : ""}
+                        {r.solicitanteEmail ? ` · ${r.solicitanteEmail}` : ""}
+                        {" — "}
+                        <strong>Para su familiar ({r.parentescoFamiliar || "Familiar"}):</strong>{" "}
+                        {r.nombrePaciente}
+                      </div>
+                    </div>
+                  )}
 
                   {/* FILA CENTRAL: PACIENTE Y PROFESIONAL */}
                   <div
@@ -629,7 +684,9 @@ export default function AdminTurnosMedicos() {
                   >
                     <div>
                       <div style={{ fontSize: 11, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase" }}>
-                        Paciente
+                        {r.esParaFamiliar
+                          ? `Paciente (Familiar${r.parentescoFamiliar ? ` · ${r.parentescoFamiliar}` : ""})`
+                          : "Paciente"}
                       </div>
                       <div style={{ fontSize: 15, fontWeight: 800, color: "#0f172a" }}>
                         {r.nombrePaciente}
@@ -861,6 +918,35 @@ export default function AdminTurnosMedicos() {
               </button>
             </div>
 
+            {infoModal.esParaFamiliar && (
+              <div
+                style={{
+                  marginBottom: 14,
+                  padding: "12px 14px",
+                  borderRadius: 12,
+                  background: "#f5f3ff",
+                  border: "1.5px solid #a78bfa",
+                  color: "#4c1d95",
+                  fontSize: 13,
+                  lineHeight: 1.5,
+                }}
+              >
+                <div style={{ fontWeight: 900, marginBottom: 4 }}>
+                  ⚠ Este usuario solicitó el turno para otra persona (no para sí mismo)
+                </div>
+                <div>
+                  <strong>Usuario solicitante (cuenta titular):</strong>{" "}
+                  {infoModal.solicitanteNombre || "Usuario registrado"}
+                  {infoModal.solicitanteDni ? ` · DNI ${infoModal.solicitanteDni}` : ""}
+                  {infoModal.solicitanteNroUsuario ? ` · N° ${infoModal.solicitanteNroUsuario}` : ""}
+                  {infoModal.solicitanteEmail ? ` · ${infoModal.solicitanteEmail}` : ""}
+                </div>
+                <div>
+                  <strong>Vínculo / Parentesco:</strong> {infoModal.parentescoFamiliar || "Familiar"}
+                </div>
+              </div>
+            )}
+
             <div
               style={{
                 display: "grid",
@@ -876,7 +962,7 @@ export default function AdminTurnosMedicos() {
             >
               <div>
                 <div style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>
-                  Paciente
+                  {infoModal.esParaFamiliar ? "Paciente (Familiar)" : "Paciente"}
                 </div>
                 <div style={{ fontWeight: 800, color: "#0f172a", marginTop: 2 }}>
                   {infoModal.nombrePaciente || "—"}

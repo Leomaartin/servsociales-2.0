@@ -52,6 +52,12 @@ export interface OrdenItem {
   latRetiro?: number | null;
   lngRetiro?: number | null;
   ordenParada?: number | null;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string | null;
+  solicitanteNombre?: string | null;
+  solicitanteDni?: string | null;
+  solicitanteNroUsuario?: string | null;
+  solicitanteEmail?: string | null;
 }
 
 export interface ViajeDiarioItem {

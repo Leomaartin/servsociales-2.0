@@ -23,6 +23,16 @@ const SERVICIOS_DISPONIBLES = [
   "Trámite Social",
 ];
 
+const PARENTESCOS_FAMILIAR = [
+  "Hijo/a",
+  "Padre / Madre",
+  "Cónyuge / Pareja",
+  "Hermano/a",
+  "Abuelo/a",
+  "Nieto/a",
+  "Otro familiar",
+];
+
 export interface ArchivoImagen {
   nombre: string;
   dataUrl: string;
@@ -60,6 +70,8 @@ export default function TrasladosPage() {
   const [coordRetiro, setCoordRetiro] = useState<{ lat: number; lng: number } | null>(null);
   const [archivosImagenes, setArchivosImagenes] = useState<ArchivoImagen[]>([]);
   const [llevaAcompanante, setLlevaAcompanante] = useState(false);
+  const [esParaFamiliar, setEsParaFamiliar] = useState(false);
+  const [parentescoFamiliar, setParentescoFamiliar] = useState("");
   const [enviando, setEnviando] = useState(false);
 
   // Estado de animación "Tu solicitud está pendiente"
@@ -75,13 +87,49 @@ export default function TrasladosPage() {
   const [destinoEspecial, setDestinoEspecial] = useState("");
   const [fechaEspecial, setFechaEspecial] = useState(new Date().toISOString().slice(0, 10));
   const [horaEspecial, setHoraEspecial] = useState("08:00");
+  const [esParaFamiliarEspecial, setEsParaFamiliarEspecial] = useState(false);
+  const [parentescoEspecial, setParentescoEspecial] = useState("");
   const [nombreEspecial, setNombreEspecial] = useState("");
   const [dniEspecial, setDniEspecial] = useState("");
+  const [nroUsuarioEspecial, setNroUsuarioEspecial] = useState("");
   const [telefonoEspecial, setTelefonoEspecial] = useState("");
   const [llevaAcompananteEspecial, setLlevaAcompananteEspecial] = useState(false);
   const [imagenesEspecial, setImagenesEspecial] = useState<ArchivoImagen[]>([]);
   const [enviandoEspecial, setEnviandoEspecial] = useState(false);
   const [errorEspecial, setErrorEspecial] = useState<string | null>(null);
+
+  function cambiarTipoDestinatarioTraslado(paraFamiliar: boolean) {
+    setEsParaFamiliar(paraFamiliar);
+    setErrorMsg(null);
+    if (paraFamiliar) {
+      setParentescoFamiliar("");
+      setNombre("");
+      setDni("");
+      setNroUsuario("");
+      setTelefono("");
+    } else {
+      setParentescoFamiliar("");
+      autocompletarDesdePerfil(usuarioGoogle);
+    }
+  }
+
+  function cambiarTipoDestinatarioEspecial(paraFamiliar: boolean) {
+    setEsParaFamiliarEspecial(paraFamiliar);
+    setErrorEspecial(null);
+    if (paraFamiliar) {
+      setParentescoEspecial("");
+      setNombreEspecial("");
+      setDniEspecial("");
+      setNroUsuarioEspecial("");
+      setTelefonoEspecial("");
+    } else {
+      setParentescoEspecial("");
+      setNombreEspecial(usuarioGoogle ? usuarioGoogle.nombre : "");
+      setDniEspecial(usuarioGoogle?.dni ? String(usuarioGoogle.dni) : "");
+      setNroUsuarioEspecial(usuarioGoogle?.nroUsuario ? String(usuarioGoogle.nroUsuario) : "");
+      setTelefonoEspecial(usuarioGoogle?.telefono ? String(usuarioGoogle.telefono) : "");
+    }
+  }
 
   function autocompletarDesdePerfil(user: UsuarioItem | null) {
     if (!user) return;
@@ -105,6 +153,7 @@ export default function TrasladosPage() {
     }
     if (user.nroUsuario) {
       setNroUsuario(String(user.nroUsuario));
+      setNroUsuarioEspecial(String(user.nroUsuario));
     }
   }
 
@@ -336,12 +385,12 @@ export default function TrasladosPage() {
 
     setFechaEspecial(hoyActual);
     setHoraEspecial(horarioFiltro && horarioFiltro > horaActual ? horarioFiltro : horaSiguiente);
+    setEsParaFamiliarEspecial(false);
+    setParentescoEspecial("");
     setNombreEspecial(usuarioGoogle ? usuarioGoogle.nombre : nombre);
     setDniEspecial(usuarioGoogle?.dni ? String(usuarioGoogle.dni) : dni);
     setTelefonoEspecial(usuarioGoogle?.telefono ? String(usuarioGoogle.telefono) : telefono);
-    if (usuarioGoogle?.nroUsuario) {
-      setNroUsuario(String(usuarioGoogle.nroUsuario));
-    }
+    setNroUsuarioEspecial(usuarioGoogle?.nroUsuario ? String(usuarioGoogle.nroUsuario) : nroUsuario);
     setLlevaAcompananteEspecial(llevaAcompanante);
     setImagenesEspecial([]);
     setErrorEspecial(null);
@@ -384,7 +433,11 @@ export default function TrasladosPage() {
       );
       return;
     }
-    if (usuarioGoogle.esGoogle && !nroUsuario.trim()) {
+    if (esParaFamiliarEspecial && !parentescoEspecial.trim()) {
+      setErrorEspecial("Seleccioná el parentesco del familiar para el que estás solicitando el traslado.");
+      return;
+    }
+    if (!esParaFamiliarEspecial && usuarioGoogle.esGoogle && !nroUsuarioEspecial.trim()) {
       setErrorEspecial(
         "Al estar registrado/a con Google, es obligatorio ingresar tu Nro. de Usuario / Socio."
       );
@@ -398,8 +451,16 @@ export default function TrasladosPage() {
       setErrorEspecial("Por favor ingresá la localidad o punto de partida.");
       return;
     }
+    if (esParaFamiliarEspecial && !nombreEspecial.trim()) {
+      setErrorEspecial("Por favor ingresá el nombre y apellido del familiar.");
+      return;
+    }
     if (!dniEspecial.trim()) {
-      setErrorEspecial("Por favor ingresá tu número de DNI.");
+      setErrorEspecial(
+        esParaFamiliarEspecial
+          ? "Por favor ingresá el DNI del familiar."
+          : "Por favor ingresá tu número de DNI."
+      );
       return;
     }
     if (!telefonoEspecial.trim()) {
@@ -429,10 +490,14 @@ export default function TrasladosPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "crear_orden",
-          nombre: (nombreEspecial.trim() || usuarioGoogle.nombre),
+          nombre: esParaFamiliarEspecial
+            ? nombreEspecial.trim()
+            : (nombreEspecial.trim() || usuarioGoogle.nombre),
           dni: dniEspecial.trim(),
           telefono: telefonoEspecial.trim(),
-          nroUsuario: nroUsuario.trim() || usuarioGoogle.nroUsuario || undefined,
+          nroUsuario: esParaFamiliarEspecial
+            ? (nroUsuarioEspecial.trim() || undefined)
+            : (nroUsuarioEspecial.trim() || usuarioGoogle.nroUsuario || undefined),
           imagenes: JSON.stringify(imagenesEspecial),
           partida: partidaEspecial.trim(),
           destino: destinoEspecial.trim(),
@@ -446,6 +511,8 @@ export default function TrasladosPage() {
           usuarioId: usuarioGoogle.id,
           gmail: usuarioGoogle.gmail || (usuarioGoogle as any).email || "",
           acompanante: llevaAcompananteEspecial,
+          esParaFamiliar: esParaFamiliarEspecial,
+          parentescoFamiliar: esParaFamiliarEspecial ? parentescoEspecial.trim() : undefined,
         }),
       });
 
@@ -480,10 +547,18 @@ export default function TrasladosPage() {
       );
       return;
     }
-    if (usuarioGoogle.esGoogle && !nroUsuario.trim()) {
+    if (esParaFamiliar && !parentescoFamiliar.trim()) {
+      setErrorMsg("Seleccioná el parentesco del familiar para el que estás solicitando el traslado.");
+      return;
+    }
+    if (!esParaFamiliar && usuarioGoogle.esGoogle && !nroUsuario.trim()) {
       setErrorMsg(
         "Al registrarte con Google es obligatorio ingresar tu Nro. de Usuario / Socio antes de confirmar tu inscripción."
       );
+      return;
+    }
+    if (esParaFamiliar && (!nombre.trim() || !dni.trim())) {
+      setErrorMsg("Completá el nombre y apellido y el DNI del familiar antes de enviar.");
       return;
     }
     if (!viajeSeleccionado) return;
@@ -563,6 +638,8 @@ export default function TrasladosPage() {
         direccionRetiro: direccionRetiro.trim() || undefined,
         latRetiro: latFinal,
         lngRetiro: lngFinal,
+        esParaFamiliar,
+        parentescoFamiliar: esParaFamiliar ? parentescoFamiliar.trim() : undefined,
       }),
     });
 
@@ -581,6 +658,8 @@ export default function TrasladosPage() {
       vehiculo: tr ? tr.tipo : "Vehículo asignado",
     });
     autocompletarDesdePerfil(usuarioGoogle);
+    setEsParaFamiliar(false);
+    setParentescoFamiliar("");
     setCoordRetiro(null);
     setArchivosImagenes([]);
     setLlevaAcompanante(false);
@@ -1000,12 +1079,103 @@ export default function TrasladosPage() {
                   </div>
                 </div>
 
+                {/* Selector Para mí / Para un familiar en Solicitud Especial */}
+                <div
+                  style={{
+                    padding: "12px 14px",
+                    borderRadius: 12,
+                    background: esParaFamiliarEspecial ? "#f5f3ff" : "#f8fafc",
+                    border: esParaFamiliarEspecial ? "1.5px solid #a78bfa" : "1px solid #cbd5e1",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 12.5, fontWeight: 800, color: esParaFamiliarEspecial ? "#5b21b6" : "#184e2c" }}>
+                    ¿Para quién es este traslado?
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                    <button
+                      type="button"
+                      onClick={() => cambiarTipoDestinatarioEspecial(false)}
+                      style={{
+                        padding: "9px 12px",
+                        borderRadius: 10,
+                        border: !esParaFamiliarEspecial ? "2px solid #1e7e45" : "1px solid #cbd5e1",
+                        background: !esParaFamiliarEspecial ? "#dcfce7" : "#ffffff",
+                        color: !esParaFamiliarEspecial ? "#166534" : "#475569",
+                        fontWeight: 800,
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      👤 Para mí
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cambiarTipoDestinatarioEspecial(true)}
+                      style={{
+                        padding: "9px 12px",
+                        borderRadius: 10,
+                        border: esParaFamiliarEspecial ? "2px solid #7c3aed" : "1px solid #cbd5e1",
+                        background: esParaFamiliarEspecial ? "#ede9fe" : "#ffffff",
+                        color: esParaFamiliarEspecial ? "#5b21b6" : "#475569",
+                        fontWeight: 800,
+                        fontSize: 13,
+                        cursor: "pointer",
+                      }}
+                    >
+                      👨‍👩‍👧 Para un familiar
+                    </button>
+                  </div>
+
+                  {esParaFamiliarEspecial && (
+                    <>
+                      <div
+                        style={{
+                          padding: "8px 11px",
+                          borderRadius: 9,
+                          background: "#ffffff",
+                          border: "1px solid #ddd6fe",
+                          color: "#4c1d95",
+                          fontSize: 12,
+                          lineHeight: 1.45,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Completá los <strong>datos del familiar</strong> que viajará. El administrador verá que solicitaste este traslado desde tu cuenta para otra persona.
+                      </div>
+                      <div className="form-field" style={{ margin: 0 }}>
+                        <label className="form-label" style={{ color: "#5b21b6" }}>
+                          Parentesco / Vínculo *
+                        </label>
+                        <select
+                          className="form-input"
+                          value={parentescoEspecial}
+                          onChange={(e) => setParentescoEspecial(e.target.value)}
+                          required
+                        >
+                          <option value="">Seleccioná el vínculo...</option>
+                          {PARENTESCOS_FAMILIAR.map((p) => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                   <div className="form-field" style={{ margin: 0 }}>
-                    <label className="form-label">Nombre y apellido del pasajero</label>
+                    <label className="form-label">
+                      {esParaFamiliarEspecial ? "Nombre y apellido del familiar *" : "Nombre y apellido del pasajero"}
+                    </label>
                     <input
                       type="text"
                       className="form-input"
+                      placeholder={esParaFamiliarEspecial ? "Ej: María Gómez" : "Ej: Juan Pérez"}
                       value={nombreEspecial}
                       onChange={(e) => setNombreEspecial(e.target.value)}
                       required
@@ -1013,7 +1183,9 @@ export default function TrasladosPage() {
                   </div>
 
                   <div className="form-field" style={{ margin: 0 }}>
-                    <label className="form-label">DNI del pasajero</label>
+                    <label className="form-label">
+                      {esParaFamiliarEspecial ? "DNI del familiar *" : "DNI del pasajero"}
+                    </label>
                     <input
                       type="text"
                       className="form-input"
@@ -1027,7 +1199,9 @@ export default function TrasladosPage() {
 
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                   <div className="form-field" style={{ margin: 0 }}>
-                    <label className="form-label">Teléfono de contacto / WhatsApp</label>
+                    <label className="form-label">
+                      {esParaFamiliarEspecial ? "Teléfono del familiar / contacto *" : "Teléfono de contacto / WhatsApp"}
+                    </label>
                     <input
                       type="tel"
                       className="form-input"
@@ -1040,8 +1214,8 @@ export default function TrasladosPage() {
 
                   <div className="form-field" style={{ margin: 0 }}>
                     <label className="form-label" style={{ display: "flex", justifyContent: "space-between" }}>
-                      <span>Nro. de Usuario / Socio</span>
-                      {usuarioGoogle?.esGoogle ? (
+                      <span>{esParaFamiliarEspecial ? "Nro. de Usuario / Socio del familiar" : "Nro. de Usuario / Socio"}</span>
+                      {!esParaFamiliarEspecial && usuarioGoogle?.esGoogle ? (
                         <span style={{ fontSize: 11, color: "#b91c1c", fontWeight: 700 }}>* Requerido</span>
                       ) : (
                         <span style={{ fontSize: 11, color: "#64748b" }}>(Opcional)</span>
@@ -1050,10 +1224,10 @@ export default function TrasladosPage() {
                     <input
                       type="text"
                       className="form-input"
-                      placeholder={usuarioGoogle?.esGoogle ? "Ej: 10425 (Obligatorio)" : "Ej: 10425"}
-                      value={nroUsuario}
-                      onChange={(e) => setNroUsuario(e.target.value)}
-                      required={!!usuarioGoogle?.esGoogle}
+                      placeholder={!esParaFamiliarEspecial && usuarioGoogle?.esGoogle ? "Ej: 10425 (Obligatorio)" : "Ej: 10425"}
+                      value={nroUsuarioEspecial}
+                      onChange={(e) => setNroUsuarioEspecial(e.target.value)}
+                      required={!esParaFamiliarEspecial && !!usuarioGoogle?.esGoogle}
                     />
                   </div>
                 </div>
@@ -2063,18 +2237,48 @@ export default function TrasladosPage() {
                         </button>
 
                         {yaInscripto ? (
-                          <Link
-                            href="/mis-turnos"
-                            className="btn-alive-primary"
-                            style={{
-                              width: "100%",
-                              padding: "13px 16px",
-                              textAlign: "center",
-                              fontSize: 14,
-                            }}
-                          >
-                            ✓ Ya estás inscripto (Ver en Mis Turnos) →
-                          </Link>
+                          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                            <Link
+                              href="/mis-turnos"
+                              className="btn-alive-primary"
+                              style={{
+                                width: "100%",
+                                padding: "13px 16px",
+                                textAlign: "center",
+                                fontSize: 14,
+                              }}
+                            >
+                              ✓ Ya estás inscripto (Ver en Mis Turnos) →
+                            </Link>
+                            {!deshabilitado && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  cambiarTipoDestinatarioTraslado(true);
+                                  setViajeSeleccionado(viaje);
+                                  setTimeout(() => {
+                                    const el = document.getElementById("formulario-inscripcion");
+                                    if (el) {
+                                      el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                    }
+                                  }, 50);
+                                }}
+                                style={{
+                                  width: "100%",
+                                  padding: "9px 14px",
+                                  borderRadius: 10,
+                                  border: "1.5px solid #a78bfa",
+                                  background: "#f5f3ff",
+                                  color: "#5b21b6",
+                                  fontWeight: 800,
+                                  fontSize: 13,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                👨‍👩‍👧 Anotar a un familiar en este viaje
+                              </button>
+                            )}
+                          </div>
                         ) : (
                           <button
                             type="button"
@@ -2086,6 +2290,8 @@ export default function TrasladosPage() {
                                 window.location.href = "/login?from=/";
                                 return;
                               }
+                              setEsParaFamiliar(false);
+                              setParentescoFamiliar("");
                               autocompletarDesdePerfil(usuarioGoogle);
                               setViajeSeleccionado(viaje);
                               setTimeout(() => {
@@ -2342,13 +2548,103 @@ export default function TrasladosPage() {
                   </div>
                 ) : null}
 
+                {/* SELECTOR: PARA MÍ O PARA UN FAMILIAR */}
+                <div
+                  style={{
+                    marginBottom: 18,
+                    padding: "14px 16px",
+                    borderRadius: 14,
+                    background: esParaFamiliar ? "#f5f3ff" : "#f8fafc",
+                    border: esParaFamiliar ? "1.5px solid #a78bfa" : "1px solid #cbd5e1",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ fontSize: 13, fontWeight: 800, color: esParaFamiliar ? "#5b21b6" : "#184e2c" }}>
+                    ¿Para quién es este traslado?
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                    <button
+                      type="button"
+                      onClick={() => cambiarTipoDestinatarioTraslado(false)}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: 10,
+                        border: !esParaFamiliar ? "2px solid #1e7e45" : "1px solid #cbd5e1",
+                        background: !esParaFamiliar ? "#dcfce7" : "#ffffff",
+                        color: !esParaFamiliar ? "#166534" : "#475569",
+                        fontWeight: 800,
+                        fontSize: 13.5,
+                        cursor: "pointer",
+                      }}
+                    >
+                      👤 Para mí
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => cambiarTipoDestinatarioTraslado(true)}
+                      style={{
+                        padding: "10px 14px",
+                        borderRadius: 10,
+                        border: esParaFamiliar ? "2px solid #7c3aed" : "1px solid #cbd5e1",
+                        background: esParaFamiliar ? "#ede9fe" : "#ffffff",
+                        color: esParaFamiliar ? "#5b21b6" : "#475569",
+                        fontWeight: 800,
+                        fontSize: 13.5,
+                        cursor: "pointer",
+                      }}
+                    >
+                      👨‍👩‍👧 Para un familiar
+                    </button>
+                  </div>
+                  {esParaFamiliar && (
+                    <>
+                      <div
+                        style={{
+                          padding: "9px 12px",
+                          borderRadius: 10,
+                          background: "#ffffff",
+                          border: "1px solid #ddd6fe",
+                          color: "#4c1d95",
+                          fontSize: 12.5,
+                          lineHeight: 1.45,
+                          fontWeight: 600,
+                        }}
+                      >
+                        Completá abajo los <strong>datos del familiar</strong> que va a viajar. Al administrador se le informará que la solicitud fue hecha desde tu cuenta para otra persona.
+                      </div>
+                      <div className="form-field" style={{ margin: 0 }}>
+                        <label className="form-label" style={{ color: "#5b21b6" }}>
+                          Parentesco / Vínculo *
+                        </label>
+                        <select
+                          required
+                          className="form-input"
+                          value={parentescoFamiliar}
+                          onChange={(e) => setParentescoFamiliar(e.target.value)}
+                        >
+                          <option value="">Seleccioná el vínculo...</option>
+                          {PARENTESCOS_FAMILIAR.map((p) => (
+                            <option key={p} value={p}>
+                              {p}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
+                  )}
+                </div>
+
                 <div className="form-field">
-                  <label className="form-label">Nombre y Apellido del cliente</label>
+                  <label className="form-label">
+                    {esParaFamiliar ? "Nombre y Apellido del familiar *" : "Nombre y Apellido del cliente"}
+                  </label>
                   <input
                     type="text"
                     required
                     className="form-input"
-                    placeholder="Ej: Juan Pérez"
+                    placeholder={esParaFamiliar ? "Ej: María Gómez" : "Ej: Juan Pérez"}
                     value={nombre}
                     onChange={(e) => setNombre(e.target.value)}
                   />
@@ -2356,8 +2652,8 @@ export default function TrasladosPage() {
 
                 <div className="form-field">
                   <label className="form-label" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span>Nro. de Usuario / Socio</span>
-                    {usuarioGoogle?.esGoogle ? (
+                    <span>{esParaFamiliar ? "Nro. de Usuario / Socio del familiar" : "Nro. de Usuario / Socio"}</span>
+                    {!esParaFamiliar && usuarioGoogle?.esGoogle ? (
                       <span style={{ fontSize: 11, color: "#b91c1c", fontWeight: 700 }}>
                         * Obligatorio para cuentas Google
                       </span>
@@ -2369,28 +2665,32 @@ export default function TrasladosPage() {
                   </label>
                   <input
                     type="text"
-                    required={!!usuarioGoogle?.esGoogle}
+                    required={!esParaFamiliar && !!usuarioGoogle?.esGoogle}
                     className="form-input"
-                    placeholder={usuarioGoogle?.esGoogle ? "Ej: 10425 (Obligatorio)" : "Ej: 10425"}
+                    placeholder={!esParaFamiliar && usuarioGoogle?.esGoogle ? "Ej: 10425 (Obligatorio)" : "Ej: 10425"}
                     value={nroUsuario}
                     onChange={(e) => setNroUsuario(e.target.value)}
                   />
                 </div>
 
                 <div className="form-field">
-                  <label className="form-label">Número de DNI</label>
+                  <label className="form-label">
+                    {esParaFamiliar ? "Número de DNI del familiar *" : "Número de DNI"}
+                  </label>
                   <input
                     type="text"
                     required
                     className="form-input"
-                    placeholder="Ingresá tu DNI (ej: 40123456)"
+                    placeholder={esParaFamiliar ? "Ingresá el DNI del familiar (ej: 40123456)" : "Ingresá tu DNI (ej: 40123456)"}
                     value={dni}
                     onChange={(e) => setDni(e.target.value)}
                   />
                 </div>
 
                 <div className="form-field">
-                  <label className="form-label">Teléfono de contacto</label>
+                  <label className="form-label">
+                    {esParaFamiliar ? "Teléfono de contacto del familiar *" : "Teléfono de contacto"}
+                  </label>
                   <input
                     type="tel"
                     required
@@ -2405,7 +2705,9 @@ export default function TrasladosPage() {
                 {esSalidaADomicilio(viajeSeleccionado.partida) && (
                   <div className="form-field" style={{ marginBottom: 22 }}>
                     <label className="form-label" style={{ marginBottom: 8, color: "#14532d", fontWeight: 800, fontSize: 14 }}>
-                      Dirección de retiro a domicilio (Zárate)
+                      {esParaFamiliar
+                        ? "Dirección de retiro a domicilio del familiar (Zárate)"
+                        : "Dirección de retiro a domicilio (Zárate)"}
                     </label>
 
                     <MapaSelectorDomicilio
@@ -2414,22 +2716,24 @@ export default function TrasladosPage() {
                       onSelect={(coord, texto) => {
                         setCoordRetiro(coord);
                         setDireccionRetiro(texto);
-                        try {
-                          localStorage.setItem(
-                            "cez_domicilio_guardado",
-                            JSON.stringify({ texto, coord })
-                          );
-                        } catch {}
-                        // Sincronizar en segundo plano con el perfil del usuario en la base de datos
-                        fetch("/api/perfil", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            direccion: texto,
-                            latRetiro: coord.lat,
-                            lngRetiro: coord.lng,
-                          }),
-                        }).catch(() => {});
+                        if (!esParaFamiliar) {
+                          try {
+                            localStorage.setItem(
+                              "cez_domicilio_guardado",
+                              JSON.stringify({ texto, coord })
+                            );
+                          } catch {}
+                          // Sincronizar en segundo plano con el perfil del usuario en la base de datos
+                          fetch("/api/perfil", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                              direccion: texto,
+                              latRetiro: coord.lat,
+                              lngRetiro: coord.lng,
+                            }),
+                          }).catch(() => {});
+                        }
                       }}
                       altura={440}
                       requerido={true}

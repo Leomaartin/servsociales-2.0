@@ -17,19 +17,27 @@ async function enriquecerReservasConEmail(reservas: ReservaTurnoMedicoItem[]) {
     const estado = await obtenerEstadoGeneral({ sinAutoFinalizar: true });
     const usuarios = estado.usuarios || [];
     return reservas.map((r) => {
+      const uPorId = r.usuarioId ? usuarios.find((x) => x.id === r.usuarioId) : undefined;
       const u =
-        (r.usuarioId ? usuarios.find((x) => x.id === r.usuarioId) : undefined) ||
-        (r.dniPaciente ? usuarios.find((x) => x.dni && x.dni.trim() === r.dniPaciente.trim()) : undefined) ||
-        (r.nroUsuarioPaciente
+        uPorId ||
+        (!r.esParaFamiliar && r.dniPaciente
+          ? usuarios.find((x) => x.dni && x.dni.trim() === r.dniPaciente.trim())
+          : undefined) ||
+        (!r.esParaFamiliar && r.nroUsuarioPaciente
           ? usuarios.find((x) => x.nroUsuario && x.nroUsuario.trim() === r.nroUsuarioPaciente!.trim())
           : undefined);
       return {
         ...r,
-        emailPaciente: u?.gmail || "",
+        emailPaciente: r.solicitanteEmail || u?.gmail || "",
+        solicitanteNombre: r.solicitanteNombre || (r.esParaFamiliar ? uPorId?.nombre || u?.nombre || "" : ""),
+        solicitanteDni: r.solicitanteDni || (r.esParaFamiliar ? uPorId?.dni || u?.dni || "" : ""),
+        solicitanteNroUsuario:
+          r.solicitanteNroUsuario || (r.esParaFamiliar ? uPorId?.nroUsuario || u?.nroUsuario || "" : ""),
+        solicitanteEmail: r.solicitanteEmail || (r.esParaFamiliar ? uPorId?.gmail || u?.gmail || "" : ""),
       };
     });
   } catch {
-    return reservas.map((r) => ({ ...r, emailPaciente: "" }));
+    return reservas.map((r) => ({ ...r, emailPaciente: r.solicitanteEmail || "" }));
   }
 }
 
