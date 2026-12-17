@@ -1,6 +1,7 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import LoaderEspera from "./loader-espera";
 
@@ -40,23 +41,45 @@ export default function ModalEstadoSolicitud({
   accent = "#1e7e45",
   deep = "#184e2c",
 }: ModalEstadoSolicitudProps) {
-  if (!cargando && !exito) return null;
+  const [mounted, setMounted] = useState(false);
+  const abierto = Boolean(cargando || exito);
 
-  return (
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!abierto) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [abierto]);
+
+  if (!abierto || !mounted) return null;
+
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-live="assertive"
       style={{
         position: "fixed",
-        inset: 0,
-        zIndex: 9600,
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: "100vw",
+        height: "100dvh",
+        zIndex: 99999,
         background: "rgba(15, 23, 42, 0.72)",
         backdropFilter: "blur(5px)",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         padding: 18,
+        boxSizing: "border-box",
       }}
     >
       {cargando ? (
@@ -283,6 +306,7 @@ export default function ModalEstadoSolicitud({
           </div>
         </div>
       ) : null}
-    </div>
+    </div>,
+    document.body
   );
 }
