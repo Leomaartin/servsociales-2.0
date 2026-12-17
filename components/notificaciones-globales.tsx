@@ -13,19 +13,33 @@ interface TurnoNotif {
   motivoRechazo?: string;
   acompanante?: boolean;
   nombre?: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+}
+
+interface TurnoMedicoNotif {
+  id: number;
+  tipo: string;
+  nombreMedico?: string;
+  fecha: string;
+  hora: string;
+  estado: string;
+  motivoRechazo?: string;
+  nombrePaciente?: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
 }
 
 interface ToastAlerta {
-  id: number;
+  id: string;
   tipo: "ACEPTADA" | "RECHAZADA" | "INFO";
   titulo: string;
   mensaje: string;
-  horaSalida: string;
-  destino: string;
   motivoRechazo?: string;
 }
 
 const STORAGE_KEY = "cez_turnos_estado_v2";
+const STORAGE_KEY_MEDICOS = "cez_turnos_medicos_estado_v1";
 const INTERVALO_POLLING_MS = 10000; // Sondeo cada 10 segundos
 
 export default function NotificacionesGlobales() {
@@ -86,7 +100,7 @@ export default function NotificacionesGlobales() {
 
   // Disparar notificación del sistema operativo (a través de Service Worker o Notification API)
   const dispararNotificacionSistema = useCallback(
-    (titulo: string, cuerpo: string, url: string = "/mis-turnos") => {
+    (titulo: string, cuerpo: string, url: string = "/mis-turnos", tag?: string) => {
       if (typeof window === "undefined" || !("Notification" in window)) return;
       if (Notification.permission !== "granted") return;
 
@@ -95,6 +109,7 @@ export default function NotificacionesGlobales() {
           body: cuerpo,
           icon: "/logo.jpg",
           badge: "/logo.jpg",
+          tag,
           data: { url },
         } as NotificationOptions);
       } else {
@@ -102,6 +117,7 @@ export default function NotificacionesGlobales() {
           new Notification(titulo, {
             body: cuerpo,
             icon: "/logo.jpg",
+            tag,
           });
         } catch (e) {
           console.warn("Fallo al emitir notificación directa:", e);
@@ -113,10 +129,13 @@ export default function NotificacionesGlobales() {
 
   // Agregar toast visual flotante en cualquier pantalla
   const agregarToast = useCallback((alerta: ToastAlerta) => {
-    setToasts((prev) => [alerta, ...prev.slice(0, 4)]);
+    setToasts((prev) => {
+      const sinDuplicado = prev.filter((t) => t.id !== alerta.id);
+      return [alerta, ...sinDuplicado.slice(0, 4)];
+    });
   }, []);
 
-  const cerrarToast = (id: number) => {
+  const cerrarToast = (id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
@@ -126,9 +145,12 @@ export default function NotificacionesGlobales() {
       const res = await fetch("/api/notificaciones", { signal, cache: "no-store" });
       if (!res.ok) return;
       const data = await res.json();
-      if (!data.authenticated || !Array.isArray(data.turnos)) return;
+      if (!data.authenticated) return;
 
-      const turnos: TurnoNotif[] = data.turnos;
+      const turnos: TurnoNotif[] = Array.isArray(data.turnos) ? data.turnos : [];
+      const turnosMedicos: TurnoMedicoNotif[] = Array.isArray(data.turnosMedicos)
+        ? data.turnosMedicos
+        : [];
 
       // Obtener estados guardados previamente en localStorage
       let estadosPrevios: Record<number, string> = {};
@@ -137,15 +159,22 @@ export default function NotificacionesGlobales() {
         if (raw) estadosPrevios = JSON.parse(raw);
       } catch { }
 
+      let estadosPreviosMedicos: Record<number, string> = {};
+      try {
+        const rawMed = localStorage.getItem(STORAGE_KEY_MEDICOS);
+        if (rawMed) estadosPreviosMedicos = JSON.parse(rawMed);
+      } catch { }
+
       const nuevosEstados: Record<number, string> = { ...estadosPrevios };
+      const nuevosEstadosMedicos: Record<number, string> = { ...estadosPreviosMedicos };
       const esPrimeraVez = primeraVezRef.current;
       primeraVezRef.current = false;
 
+      // 1. Verificar cambios en TRASLADOS
       for (const t of turnos) {
         const estadoAnterior = estadosPrevios[t.id];
         const estadoActual = t.estado;
 
-        // Detectar si hubo un cambio a ACEPTADA o RECHAZADA (o si es la primera vez que se detecta)
         const cambioAceptado =
           estadoActual === "ACEPTADA" &&
           (estadoAnterior === "PENDIENTE" || (!estadoAnterior && !esPrimeraVez));
@@ -153,30 +182,30 @@ export default function NotificacionesGlobales() {
           estadoActual === "RECHAZADA" &&
           (estadoAnterior === "PENDIENTE" || (!estadoAnterior && !esPrimeraVez));
 
+        const sufijoFamiliar = t.esParaFamiliar
+          ? ` para tu familiar ${t.nombre || ""}${t.parentescoFamiliar ? ` (${t.parentescoFamiliar})` : ""}`
+          : "";
+
         if (cambioAceptado) {
-          const titulo = "✅ ¡Turno Aceptado y Confirmado!";
-          const mensaje = `Tu traslado hacia ${t.destino} (${t.fecha || "Hoy"} a las ${t.horaSalida} hs) fue confirmado por Servicios Sociales.`;
-          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos");
+          const titulo = "✅ ¡Traslado Aceptado y Confirmado!";
+          const mensaje = `El traslado${sufijoFamiliar} hacia ${t.destino} (${t.fecha || "Hoy"} a las ${t.horaSalida} hs) fue confirmado por Servicios Sociales.`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `traslado-${t.id}-ACEPTADA`);
           agregarToast({
-            id: t.id,
+            id: `traslado-${t.id}-ACEPTADA`,
             tipo: "ACEPTADA",
             titulo,
             mensaje,
-            horaSalida: t.horaSalida,
-            destino: t.destino,
           });
         } else if (cambioRechazado) {
           const motivo = t.motivoRechazo || "Capacidad de asientos de la unidad completada o razones operativas.";
-          const titulo = "⚠️ Solicitud de Turno No Confirmada";
-          const mensaje = `Tu pedido hacia ${t.destino} (${t.horaSalida} hs) no pudo ser confirmado: "${motivo}".`;
-          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos");
+          const titulo = "⚠️ Solicitud de Traslado No Confirmada";
+          const mensaje = `El pedido${sufijoFamiliar} hacia ${t.destino} (${t.horaSalida} hs) no pudo ser confirmado: "${motivo}".`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `traslado-${t.id}-RECHAZADA`);
           agregarToast({
-            id: t.id,
+            id: `traslado-${t.id}-RECHAZADA`,
             tipo: "RECHAZADA",
             titulo,
             mensaje,
-            horaSalida: t.horaSalida,
-            destino: t.destino,
             motivoRechazo: motivo,
           });
         }
@@ -184,8 +213,54 @@ export default function NotificacionesGlobales() {
         nuevosEstados[t.id] = estadoActual;
       }
 
+      // 2. Verificar cambios en TURNOS MÉDICOS (Aprobado / Rechazado)
+      for (const tm of turnosMedicos) {
+        const estadoAnterior = estadosPreviosMedicos[tm.id];
+        const estadoActual = tm.estado;
+        const esAprobadoAhora = estadoActual === "APROBADO" || estadoActual === "CONFIRMADO";
+        const esRechazadoAhora = estadoActual === "RECHAZADO";
+
+        const cambioAprobado =
+          esAprobadoAhora &&
+          (estadoAnterior === "EN_REVISION" || (!estadoAnterior && !esPrimeraVez));
+        const cambioRechazado =
+          esRechazadoAhora &&
+          (estadoAnterior === "EN_REVISION" || (!estadoAnterior && !esPrimeraVez));
+
+        const sufijoFamiliar = tm.esParaFamiliar
+          ? ` para tu familiar ${tm.nombrePaciente || ""}${tm.parentescoFamiliar ? ` (${tm.parentescoFamiliar})` : ""}`
+          : "";
+
+        if (cambioAprobado) {
+          const titulo = "✅ ¡Turno Médico Aprobado!";
+          const mensaje = `El turno de ${tm.tipo}${sufijoFamiliar} con ${tm.nombreMedico || "el profesional"} (${tm.fecha} a las ${tm.hora} hs) fue aprobado por Servicios Sociales.`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `medico-${tm.id}-APROBADO`);
+          agregarToast({
+            id: `medico-${tm.id}-APROBADO`,
+            tipo: "ACEPTADA",
+            titulo,
+            mensaje,
+          });
+        } else if (cambioRechazado) {
+          const motivo = (tm.motivoRechazo || "").trim();
+          const titulo = "⚠️ Turno Médico Rechazado";
+          const mensaje = `El turno de ${tm.tipo}${sufijoFamiliar} con ${tm.nombreMedico || "el profesional"} (${tm.fecha} a las ${tm.hora} hs) fue rechazado${motivo ? `: "${motivo}"` : "."}`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `medico-${tm.id}-RECHAZADO`);
+          agregarToast({
+            id: `medico-${tm.id}-RECHAZADO`,
+            tipo: "RECHAZADA",
+            titulo,
+            mensaje,
+            motivoRechazo: motivo || undefined,
+          });
+        }
+
+        nuevosEstadosMedicos[tm.id] = estadoActual;
+      }
+
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevosEstados));
+        localStorage.setItem(STORAGE_KEY_MEDICOS, JSON.stringify(nuevosEstadosMedicos));
       } catch { }
     } catch (err: any) {
       // Ignorar cancelaciones normales al recargar la página o cambiar de pestaña
@@ -250,7 +325,7 @@ export default function NotificacionesGlobales() {
                 Avisos instantáneos como en una App
               </strong>
               <span style={{ fontSize: 12, color: "#e2e8f0", lineHeight: 1.3 }}>
-                Activá las notificaciones para enterarte al segundo cuando tu viaje sea aprobado o rechazado, incluso con la pantalla apagada o en otra aplicación.
+                Activá las notificaciones para enterarte al segundo cuando tus turnos médicos o traslados sean aprobados o rechazados, incluso con la pantalla apagada o en otra aplicación.
               </span>
             </div>
           </div>

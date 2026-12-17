@@ -471,6 +471,15 @@ export default function OftalmologiaTurnos({
         return;
       }
 
+      if (data?.reserva?.id) {
+        try {
+          const key = "cez_turnos_medicos_estado_v1";
+          const prev = JSON.parse(localStorage.getItem(key) || "{}");
+          prev[data.reserva.id] = data.reserva.estado || "EN_REVISION";
+          localStorage.setItem(key, JSON.stringify(prev));
+        } catch {}
+      }
+
       setMsgOk(
         esParaFamiliar
           ? `¡Solicitud enviada para tu familiar (${nombrePaciente.trim()} · ${parentescoFamiliar})! El turno con ${medicoActivo.nombre} para el ${formatearFechaAmigable(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSessionFromRequest } from "../../../lib/auth";
 import { obtenerEstadoGeneral } from "../../../lib/db-service";
+import { listarReservasMedicasDeUsuario } from "../../../lib/medicos-service";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
         ok: true,
         authenticated: false,
         turnos: [],
+        turnosMedicos: [],
       },
       { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
     );
@@ -22,7 +24,10 @@ export async function GET(req: NextRequest) {
   const userId = session.id ? Number(session.id) : null;
   const esGoogle = Boolean(session.sub);
 
-  const data = await obtenerEstadoGeneral();
+  const [data, reservasMedicas] = await Promise.all([
+    obtenerEstadoGeneral(),
+    userId !== null ? listarReservasMedicasDeUsuario(userId) : Promise.resolve([]),
+  ]);
 
   // Filtrar estrictamente por usuarioId (o correo verificado de Google si la orden no tiene usuarioId)
   const misOrdenes = data.ordenes
@@ -45,7 +50,22 @@ export async function GET(req: NextRequest) {
       motivoRechazo: o.motivoRechazo,
       acompanante: o.acompanante,
       nombre: o.nombre,
+      esParaFamiliar: Boolean(o.esParaFamiliar),
+      parentescoFamiliar: o.parentescoFamiliar || "",
     }));
+
+  const misTurnosMedicos = reservasMedicas.map((r) => ({
+    id: r.id,
+    tipo: r.tipo,
+    nombreMedico: r.nombreMedico || "Profesional",
+    fecha: r.fecha,
+    hora: r.hora,
+    estado: r.estado,
+    motivoRechazo: r.motivoRechazo || "",
+    nombrePaciente: r.nombrePaciente || "",
+    esParaFamiliar: Boolean(r.esParaFamiliar),
+    parentescoFamiliar: r.parentescoFamiliar || "",
+  }));
 
   return NextResponse.json(
     {
@@ -56,6 +76,7 @@ export async function GET(req: NextRequest) {
         gmail: userEmail,
       },
       turnos: misOrdenes,
+      turnosMedicos: misTurnosMedicos,
     },
     { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
   );
