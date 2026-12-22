@@ -5,6 +5,8 @@ import ServicioIcono from "../../../components/servicio-icono";
 import OftalmologiaTurnos from "../../../components/oftalmologia-turnos";
 import BancoOrtopedicoCliente from "../../../components/banco-ortopedico-cliente";
 import SepelioInfo from "../../../components/sepelio-info";
+import EmergenciasInfo from "../../../components/emergencias-info";
+import PrestadorServicioStrip, { type PrestadorItem } from "../../../components/prestador-servicio-strip";
 import { obtenerServicioPorSlug } from "../../../lib/servicios";
 
 interface TurnoServicioPageProps {
@@ -129,6 +131,69 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
           if (slug === "sepelio") {
             return <SepelioInfo />;
           }
+          if (slug === "emergencias") {
+            return <EmergenciasInfo />;
+          }
+
+          const infoPrestadorPorSlug: Record<
+            string,
+            { descripcion: string; nota?: string; prestadores: PrestadorItem[] }
+          > = {
+            enfermeria: {
+              descripcion:
+                "Servicio de 08:00 a 22:00 horas que se presta a través de unidades asistenciales al servicio de la Cooperativa, en consultorio y a domicilio.",
+              nota: "Las órdenes médicas para las prácticas que cubren las enfermerías deben autorizarse previamente en Servicios Sociales de la Cooperativa de Electricidad de Zárate.",
+              prestadores: [
+                {
+                  nombre: "Cenfer (Zárate)",
+                  direccion: "Alem 465, Zárate",
+                  mapsUrl: "https://www.google.com/maps/search/?api=1&query=Alem+465+Zarate+Buenos+Aires",
+                  telefonos: [
+                    { label: "3487 – 586817", href: "tel:+543487586817" },
+                    { label: "3487 – 423715", href: "tel:+543487423715" },
+                  ],
+                },
+                {
+                  nombre: "Servicios Sociales Lima",
+                  direccion: "Lima, Partido de Zárate",
+                  telefonos: [
+                    { label: "03487 – 482314", href: "tel:+543487482314" },
+                    { label: "03487 – 480142", href: "tel:+543487480142" },
+                  ],
+                },
+              ],
+            },
+            nutricion: {
+              descripcion:
+                "Atención de urgencias e inicios de tratamiento, máximo de hasta 5 sesiones. El usuario deberá presentarse en los consultorios del prestador con la orden médica donde se indique el tratamiento que necesita.",
+              prestadores: [
+                {
+                  nombre: "Socorro SRL",
+                  direccion: "Brown 667, Zárate",
+                  mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
+                  telefonos: [
+                    { label: "03487 – 430480", href: "tel:+543487430480" },
+                    { label: "03487 – 446666", href: "tel:+543487446666" },
+                  ],
+                },
+              ],
+            },
+            oftalmologia: {
+              descripcion:
+                "Bajo la modalidad de Guardia, este servicio es exclusivo para casos de urgencias oftalmológicas.",
+              prestadores: [
+                {
+                  nombre: "Socorro SRL",
+                  direccion: "Brown 667, Zárate",
+                  mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
+                  telefonos: [
+                    { label: "03487 – 430480", href: "tel:+543487430480" },
+                    { label: "03487 – 446666", href: "tel:+543487446666" },
+                  ],
+                },
+              ],
+            },
+          };
 
           const mapaTipoMedicoPorSlug: Record<string, string> = {
             enfermeria: "Enfermeria",
@@ -140,17 +205,31 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
             "guardia-odontologica": "Odontología",
           };
           const tipoMedicoActual = mapaTipoMedicoPorSlug[slug];
+          const infoPrestador = infoPrestadorPorSlug[slug];
           if (tipoMedicoActual) {
             return (
-              <OftalmologiaTurnos
-                tipoMedico={tipoMedicoActual}
-                tituloServicio={servicio.nombre}
-                accent={servicio.color}
-                deep={servicio.colorDeep}
-                soft={servicio.bgLight}
-                border={servicio.borderLight}
-                glow={servicio.glow}
-              />
+              <>
+                {infoPrestador && (
+                  <PrestadorServicioStrip
+                    descripcion={infoPrestador.descripcion}
+                    nota={infoPrestador.nota}
+                    prestadores={infoPrestador.prestadores}
+                    accent={servicio.color}
+                    deep={servicio.colorDeep}
+                    soft={servicio.bgLight}
+                    border={servicio.borderLight}
+                  />
+                )}
+                <OftalmologiaTurnos
+                  tipoMedico={tipoMedicoActual}
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                  glow={servicio.glow}
+                />
+              </>
             );
           }
 
