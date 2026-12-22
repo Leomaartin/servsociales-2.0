@@ -193,6 +193,31 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 },
               ],
             },
+            psicologia: {
+              descripcion:
+                "Atención de urgencias e inicios de tratamiento, máximo de hasta 5 sesiones. El usuario deberá presentarse en los consultorios del prestador con la orden médica donde se indique el tratamiento que necesita.",
+              prestadores: [],
+            },
+            kinesiologia: {
+              descripcion:
+                "Atención de rehabilitación y fisiatría con orden médica. El usuario solicitante deberá presentarse en los Servicios Sociales para la autorización de las prestaciones a realizar indicadas por su médico.",
+              prestadores: [],
+            },
+            fonoaudiologia: {
+              descripcion:
+                "Atención de urgencias e inicios de tratamiento, máximo de hasta 5 sesiones. El usuario deberá presentarse en los consultorios del prestador con la orden médica donde se indique el tratamiento que necesita.",
+              prestadores: [],
+            },
+            "guardia-odontologica": {
+              descripcion:
+                "Servicio exclusivo para casos de urgencias odontológicas durante los fines de semana. Consultá el profesional de guardia en la sede de la CEZ o en el Centro de Atención Telefónica 24 hs.",
+              prestadores: [
+                {
+                  nombre: "Sede Servicios Sociales CEZ",
+                  telefonos: [{ label: "03487 – 422002", href: "tel:+543487422002" }],
+                },
+              ],
+            },
           };
 
           const mapaTipoMedicoPorSlug: Record<string, string> = {
