@@ -7,6 +7,7 @@ import CronogramaFlotaHoy from "../../components/cronograma-flota-hoy";
 import ModuloHojaDeRuta from "../../components/modulo-hoja-de-ruta";
 import AdminTurnosMedicos from "../../components/admin-turnos-medicos";
 import AdminAreasMedicas from "../../components/admin-areas-medicas";
+import AdminBancoOrtopedico from "../../components/admin-banco-ortopedico";
 import SelectorAreaGrande, { type AreaGestion } from "../../components/selector-area-grande";
 import {
   COOPERATIVA_ZARATE,
@@ -3537,6 +3538,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
             descripciones={{
               traslados: "Gestioná vehículos, viajes diarios, hojas de ruta y solicitudes de traslado.",
               turnos: "Revisá las órdenes médicas enviadas y aprobá o rechazá los turnos médicos.",
+              bancoOrtopedico: "Administrá préstamos ortopédicos, stock en vivo, vencimientos, devoluciones y comprobantes.",
               sepelio: "Coordinación y administración de gestiones del Servicio de Sepelio.",
               sedes: "Cargá direcciones y galería de fotos del lugar para cada área médica.",
             }}
@@ -3583,6 +3585,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               {[
                 { key: "TRASLADOS" as const, label: "Traslados", accent: "#3679A8" },
                 { key: "TURNOS" as const, label: "Turnos Médicos", accent: "#4C738F" },
+                { key: "BANCO_ORTOPEDICO" as const, label: "Banco Ortopédico", accent: "#596A83" },
                 { key: "SEDES" as const, label: "Sedes y Fotos", accent: "#4B7A6E" },
                 { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
               ].map((tab) => {
@@ -3615,6 +3618,12 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
         {panelAreaAdmin === "TURNOS" && (
           <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 18px 64px" }}>
             <AdminTurnosMedicos />
+          </div>
+        )}
+
+        {panelAreaAdmin === "BANCO_ORTOPEDICO" && (
+          <div style={{ maxWidth: 1180, margin: "0 auto", padding: "24px 18px 64px" }}>
+            <AdminBancoOrtopedico />
           </div>
         )}
 

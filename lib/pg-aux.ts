@@ -9,7 +9,7 @@ export function hasDatabaseUrl(): boolean {
   return Boolean(rawDatabaseUrl);
 }
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 
 const globalForPgAux = globalThis as unknown as {
   __cezPgAuxPool?: Pool;
@@ -209,6 +209,56 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
           WHERE "estado" NOT IN ('CANCELADO', 'RECHAZADO');
       `).catch(() => {});
 
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "ElementoOrtopedico" (
+          "id" SERIAL PRIMARY KEY,
+          "nombre" TEXT NOT NULL,
+          "categoria" TEXT NOT NULL DEFAULT 'Movilidad',
+          "descripcion" TEXT NOT NULL DEFAULT '',
+          "stockTotal" INTEGER NOT NULL DEFAULT 1,
+          "activo" BOOLEAN NOT NULL DEFAULT true,
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS "SolicitudBancoOrtopedico" (
+          "id" SERIAL PRIMARY KEY,
+          "elementoId" INTEGER NOT NULL REFERENCES "ElementoOrtopedico"("id") ON DELETE RESTRICT ON UPDATE CASCADE,
+          "elementoNombre" TEXT NOT NULL DEFAULT '',
+          "usuarioId" INTEGER,
+          "nombrePaciente" TEXT NOT NULL DEFAULT '',
+          "nroUsuarioPaciente" TEXT NOT NULL DEFAULT '',
+          "dniPaciente" TEXT NOT NULL DEFAULT '',
+          "telefonoPaciente" TEXT NOT NULL DEFAULT '',
+          "domicilioPaciente" TEXT NOT NULL DEFAULT '',
+          "ordenMedica" TEXT NOT NULL DEFAULT '',
+          "observaciones" TEXT NOT NULL DEFAULT '',
+          "estado" TEXT NOT NULL DEFAULT 'EN_REVISION',
+          "motivoRechazo" TEXT NOT NULL DEFAULT '',
+          "fechaEntrega" TEXT NOT NULL DEFAULT '',
+          "fechaDevolucionPactada" TEXT NOT NULL DEFAULT '',
+          "fechaDevolucionReal" TEXT NOT NULL DEFAULT '',
+          "notasAdmin" TEXT NOT NULL DEFAULT '',
+          "esParaFamiliar" BOOLEAN NOT NULL DEFAULT false,
+          "parentescoFamiliar" TEXT NOT NULL DEFAULT '',
+          "solicitanteNombre" TEXT NOT NULL DEFAULT '',
+          "solicitanteDni" TEXT NOT NULL DEFAULT '',
+          "solicitanteNroUsuario" TEXT NOT NULL DEFAULT '',
+          "solicitanteEmail" TEXT NOT NULL DEFAULT '',
+          "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS "SolicitudBancoOrtopedico_usuarioId_idx"
+        ON "SolicitudBancoOrtopedico"("usuarioId");
+        CREATE INDEX IF NOT EXISTS "SolicitudBancoOrtopedico_elementoId_idx"
+        ON "SolicitudBancoOrtopedico"("elementoId");
+      `).catch(() => {});
+
       // Asegurar compatibilidad de columnas/índices en tablas existentes
       await pool.query(`
         ALTER TABLE "Usuario" DROP CONSTRAINT IF EXISTS "Usuario_gmail_key";
@@ -260,6 +310,8 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
         "AgendaFijaMedico",
         "FeriadoMedico",
         "ReservaTurnoMedico",
+        "ElementoOrtopedico",
+        "SolicitudBancoOrtopedico",
       ];
       for (const tabla of tablasConId) {
         await pool

@@ -76,6 +76,22 @@ export default function MisTurnosPage() {
       parentescoFamiliar?: string;
     }>
   >([]);
+  const [solicitudesOrtopedicas, setSolicitudesOrtopedicas] = useState<
+    Array<{
+      id: number;
+      elementoNombre: string;
+      nombrePaciente: string;
+      dniPaciente: string;
+      estado: string;
+      motivoRechazo?: string;
+      fechaEntrega?: string;
+      fechaDevolucionPactada?: string;
+      fechaDevolucionReal?: string;
+      esParaFamiliar?: boolean;
+      parentescoFamiliar?: string;
+      createdAt?: string;
+    }>
+  >([]);
   const [seccionActiva, setSeccionActiva] = useState<AreaGestion | null>(null);
   const [especialidadTurnoActiva, setEspecialidadTurnoActiva] = useState<string>("TODAS");
   const [ordenMedicaModal, setOrdenMedicaModal] = useState<{
@@ -185,9 +201,11 @@ export default function MisTurnosPage() {
         const turnosData = await turnosRes.json();
         setOrdenes(turnosData.ordenes || []);
         setTurnosMedicos(turnosData.turnosMedicos || []);
+        setSolicitudesOrtopedicas(turnosData.solicitudesOrtopedicas || []);
       } else {
         setOrdenes([]);
         setTurnosMedicos([]);
+        setSolicitudesOrtopedicas([]);
       }
     } finally {
       setCargando(false);
@@ -279,10 +297,12 @@ export default function MisTurnosPage() {
           contadores={{
             traslados: ordenes.length,
             turnos: turnosMedicos.length,
+            bancoOrtopedico: solicitudesOrtopedicas.length,
           }}
           descripciones={{
             traslados: "Consultá tus traslados confirmados, pendientes y recorridos programados.",
             turnos: "Revisá el estado de tus turnos médicos y las órdenes enviadas.",
+            bancoOrtopedico: "Seguí tus solicitudes de préstamo ortopédico, entregas y fechas de devolución.",
             sepelio: "Consultá tus gestiones y solicitudes de Servicio de Sepelio.",
           }}
         />
@@ -325,6 +345,11 @@ export default function MisTurnosPage() {
             {[
               { key: "TRASLADOS" as const, label: `Traslados (${ordenes.length})`, accent: "#3679A8" },
               { key: "TURNOS" as const, label: `Turnos Médicos (${turnosMedicos.length})`, accent: "#4C738F" },
+              {
+                key: "BANCO_ORTOPEDICO" as const,
+                label: `Banco Ortopédico (${solicitudesOrtopedicas.length})`,
+                accent: "#596A83",
+              },
               { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
             ].map((tab) => {
               const active = seccionActiva === tab.key;
@@ -351,6 +376,152 @@ export default function MisTurnosPage() {
             })}
           </div>
         </div>
+      )}
+
+      {/* SECCIÓN BANCO ORTOPÉDICO EN MIS TURNOS */}
+      {usuario && seccionActiva === "BANCO_ORTOPEDICO" && (
+        <section
+          style={{
+            background: "#ffffff",
+            borderRadius: 22,
+            border: "1px solid #d2dae6",
+            padding: "24px 22px",
+            boxShadow: "0 10px 28px rgba(15, 45, 58, 0.05)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              marginBottom: 18,
+            }}
+          >
+            <div>
+              <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: "#0f172a" }}>
+                Mis Préstamos — Banco Ortopédico
+              </h2>
+              <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#64748b" }}>
+                Seguí el estado de tus solicitudes, retiros y fechas pactadas de devolución.
+              </p>
+            </div>
+            <Link
+              href="/turnos/banco-ortopedico"
+              style={{
+                padding: "9px 16px",
+                borderRadius: 11,
+                background: "#1d4ed8",
+                color: "#ffffff",
+                fontSize: 13.5,
+                fontWeight: 800,
+                textDecoration: "none",
+              }}
+            >
+              + Nueva solicitud
+            </Link>
+          </div>
+
+          {solicitudesOrtopedicas.length === 0 ? (
+            <div
+              style={{
+                padding: "32px 18px",
+                borderRadius: 16,
+                background: "#f8fafc",
+                border: "1px dashed #cbd5e1",
+                textAlign: "center",
+                color: "#64748b",
+              }}
+            >
+              Todavía no realizaste solicitudes al Banco Ortopédico.
+            </div>
+          ) : (
+            <div style={{ display: "grid", gap: 12 }}>
+              {solicitudesOrtopedicas.map((s) => {
+                const mapEstado: Record<string, { bg: string; color: string; txt: string }> = {
+                  EN_REVISION: { bg: "#fef3c7", color: "#92400e", txt: "EN REVISIÓN" },
+                  APROBADO: { bg: "#dbeafe", color: "#1d4ed8", txt: "APROBADO · PASAR A RETIRAR" },
+                  ENTREGADO: { bg: "#ccfbf1", color: "#0f766e", txt: "ENTREGADO (EN PRÉSTAMO)" },
+                  DEVUELTO: { bg: "#dcfce7", color: "#166534", txt: "DEVUELTO" },
+                  RECHAZADO: { bg: "#fee2e2", color: "#991b1b", txt: "RECHAZADO" },
+                };
+                const b = mapEstado[s.estado] || mapEstado.EN_REVISION;
+
+                return (
+                  <div
+                    key={s.id}
+                    style={{
+                      padding: "16px 18px",
+                      borderRadius: 16,
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderLeft: `5px solid ${b.color}`,
+                    }}
+                  >
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <span
+                        style={{
+                          padding: "3px 10px",
+                          borderRadius: 999,
+                          background: b.bg,
+                          color: b.color,
+                          fontSize: 11,
+                          fontWeight: 900,
+                        }}
+                      >
+                        {b.txt}
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 800, color: "#475569" }}>
+                        Solicitud #{s.id}
+                      </span>
+                      {s.esParaFamiliar && (
+                        <span
+                          style={{
+                            padding: "3px 10px",
+                            borderRadius: 999,
+                            background: "#ede9fe",
+                            border: "1px solid #c4b5fd",
+                            color: "#5b21b6",
+                            fontSize: 11,
+                            fontWeight: 800,
+                          }}
+                        >
+                          👨‍👩‍👧 Para familiar{s.parentescoFamiliar ? ` (${s.parentescoFamiliar})` : ""}
+                        </span>
+                      )}
+                    </div>
+
+                    <div style={{ fontSize: 16, fontWeight: 900, color: "#0f172a" }}>
+                      {s.elementoNombre}
+                    </div>
+                    <div style={{ fontSize: 13, color: "#475569", marginTop: 4 }}>
+                      <strong>Beneficiario:</strong> {s.nombrePaciente} (DNI {s.dniPaciente})
+                    </div>
+                    {(s.fechaEntrega || s.fechaDevolucionPactada || s.fechaDevolucionReal) && (
+                      <div style={{ fontSize: 12.5, color: "#334155", marginTop: 6, display: "flex", gap: 14, flexWrap: "wrap" }}>
+                        {s.fechaEntrega && <span><strong>Entrega:</strong> {s.fechaEntrega}</span>}
+                        {s.fechaDevolucionPactada && (
+                          <span><strong>Devolución pactada:</strong> {s.fechaDevolucionPactada}</span>
+                        )}
+                        {s.fechaDevolucionReal && (
+                          <span style={{ color: "#15803d", fontWeight: 700 }}>
+                            <strong>Devuelto:</strong> {s.fechaDevolucionReal}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {s.motivoRechazo && (
+                      <div style={{ fontSize: 13, color: "#991b1b", marginTop: 6, fontWeight: 600 }}>
+                        Motivo: {s.motivoRechazo}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
       )}
 
       {/* MODAL PARA VER ORDEN MÉDICA PROPIA */}

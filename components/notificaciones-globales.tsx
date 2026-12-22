@@ -30,6 +30,17 @@ interface TurnoMedicoNotif {
   parentescoFamiliar?: string;
 }
 
+interface SolicitudOrtoNotif {
+  id: number;
+  elementoNombre: string;
+  estado: string;
+  motivoRechazo?: string;
+  fechaDevolucionPactada?: string;
+  nombrePaciente?: string;
+  esParaFamiliar?: boolean;
+  parentescoFamiliar?: string;
+}
+
 interface ToastAlerta {
   id: string;
   tipo: "ACEPTADA" | "RECHAZADA" | "INFO";
@@ -40,6 +51,7 @@ interface ToastAlerta {
 
 const STORAGE_KEY = "cez_turnos_estado_v2";
 const STORAGE_KEY_MEDICOS = "cez_turnos_medicos_estado_v1";
+const STORAGE_KEY_ORTO = "cez_ortopedico_estado_v1";
 const INTERVALO_POLLING_MS = 10000; // Sondeo cada 10 segundos
 
 export default function NotificacionesGlobales() {
@@ -151,6 +163,9 @@ export default function NotificacionesGlobales() {
       const turnosMedicos: TurnoMedicoNotif[] = Array.isArray(data.turnosMedicos)
         ? data.turnosMedicos
         : [];
+      const solicitudesOrto: SolicitudOrtoNotif[] = Array.isArray(data.solicitudesOrtopedicas)
+        ? data.solicitudesOrtopedicas
+        : [];
 
       // Obtener estados guardados previamente en localStorage
       let estadosPrevios: Record<number, string> = {};
@@ -165,8 +180,15 @@ export default function NotificacionesGlobales() {
         if (rawMed) estadosPreviosMedicos = JSON.parse(rawMed);
       } catch { }
 
+      let estadosPreviosOrto: Record<number, string> = {};
+      try {
+        const rawOrto = localStorage.getItem(STORAGE_KEY_ORTO);
+        if (rawOrto) estadosPreviosOrto = JSON.parse(rawOrto);
+      } catch { }
+
       const nuevosEstados: Record<number, string> = { ...estadosPrevios };
       const nuevosEstadosMedicos: Record<number, string> = { ...estadosPreviosMedicos };
+      const nuevosEstadosOrto: Record<number, string> = { ...estadosPreviosOrto };
       const esPrimeraVez = primeraVezRef.current;
       primeraVezRef.current = false;
 
@@ -258,9 +280,40 @@ export default function NotificacionesGlobales() {
         nuevosEstadosMedicos[tm.id] = estadoActual;
       }
 
+      // 3. Verificar cambios en BANCO ORTOPÉDICO
+      for (const s of solicitudesOrto) {
+        const estadoAnterior = estadosPreviosOrto[s.id];
+        const estadoActual = s.estado;
+        const sufijoFamiliar = s.esParaFamiliar
+          ? ` para tu familiar ${s.nombrePaciente || ""}${s.parentescoFamiliar ? ` (${s.parentescoFamiliar})` : ""}`
+          : "";
+
+        if (
+          estadoActual === "APROBADO" &&
+          (estadoAnterior === "EN_REVISION" || (!estadoAnterior && !esPrimeraVez))
+        ) {
+          const titulo = "✅ ¡Préstamo Ortopédico Aprobado!";
+          const mensaje = `Tu pedido de ${s.elementoNombre}${sufijoFamiliar} fue aprobado. Ya podés coordinar el retiro en la sede de Servicios Sociales.`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `orto-${s.id}-APROBADO`);
+          agregarToast({ id: `orto-${s.id}-APROBADO`, tipo: "ACEPTADA", titulo, mensaje });
+        } else if (
+          estadoActual === "RECHAZADO" &&
+          (estadoAnterior === "EN_REVISION" || (!estadoAnterior && !esPrimeraVez))
+        ) {
+          const motivo = (s.motivoRechazo || "").trim();
+          const titulo = "⚠️ Solicitud de Banco Ortopédico Rechazada";
+          const mensaje = `Tu pedido de ${s.elementoNombre}${sufijoFamiliar} no pudo aprobarse${motivo ? `: "${motivo}"` : "."}`;
+          dispararNotificacionSistema(titulo, mensaje, "/mis-turnos", `orto-${s.id}-RECHAZADO`);
+          agregarToast({ id: `orto-${s.id}-RECHAZADO`, tipo: "RECHAZADA", titulo, mensaje, motivoRechazo: motivo || undefined });
+        }
+
+        nuevosEstadosOrto[s.id] = estadoActual;
+      }
+
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(nuevosEstados));
         localStorage.setItem(STORAGE_KEY_MEDICOS, JSON.stringify(nuevosEstadosMedicos));
+        localStorage.setItem(STORAGE_KEY_ORTO, JSON.stringify(nuevosEstadosOrto));
       } catch { }
     } catch (err: any) {
       // Ignorar cancelaciones normales al recargar la página o cambiar de pestaña

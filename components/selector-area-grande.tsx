@@ -4,7 +4,7 @@ import React from "react";
 import ServicioIcono from "./servicio-icono";
 import type { ServicioIconKey } from "../lib/servicios";
 
-export type AreaGestion = "TRASLADOS" | "TURNOS" | "SEPELIO" | "SEDES";
+export type AreaGestion = "TRASLADOS" | "TURNOS" | "BANCO_ORTOPEDICO" | "SEPELIO" | "SEDES";
 
 interface OpcionArea {
   key: AreaGestion;
@@ -29,11 +29,13 @@ interface SelectorAreaGrandeProps {
   contadores?: {
     traslados?: number;
     turnos?: number;
+    bancoOrtopedico?: number;
     sepelio?: number;
   };
   descripciones?: {
     traslados?: string;
     turnos?: string;
+    bancoOrtopedico?: string;
     sepelio?: string;
     sedes?: string;
   };
@@ -85,6 +87,25 @@ export default function SelectorAreaGrande({
       ink: "#233E52",
       fillMid: "#8DB0C9",
       fillSoft: "#DAE6F0",
+    },
+    {
+      key: "BANCO_ORTOPEDICO",
+      titulo: "Banco Ortopédico",
+      descripcion:
+        descripciones?.bancoOrtopedico ||
+        "Préstamos de elementos ortopédicos, control de stock, entregas y devoluciones.",
+      badge:
+        typeof contadores?.bancoOrtopedico === "number"
+          ? `${contadores.bancoOrtopedico} ${contadores.bancoOrtopedico === 1 ? "préstamo" : "préstamos"}`
+          : undefined,
+      iconKey: "banco-ortopedico",
+      accent: "#596A83",
+      deep: "#3B4A61",
+      bgLight: "#EEF1F6",
+      border: "#D2DAE6",
+      ink: "#2C394C",
+      fillMid: "#94A4BB",
+      fillSoft: "#DDE3EC",
     },
     {
       key: "SEPELIO",

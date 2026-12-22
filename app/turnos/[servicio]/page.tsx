@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import ServicioIcono from "../../../components/servicio-icono";
 import OftalmologiaTurnos from "../../../components/oftalmologia-turnos";
+import BancoOrtopedicoCliente from "../../../components/banco-ortopedico-cliente";
 import { obtenerServicioPorSlug } from "../../../lib/servicios";
 
 interface TurnoServicioPageProps {
@@ -121,6 +122,10 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
         </div>
 
         {(() => {
+          if (slug === "banco-ortopedico") {
+            return <BancoOrtopedicoCliente />;
+          }
+
           const mapaTipoMedicoPorSlug: Record<string, string> = {
             enfermeria: "Enfermeria",
             oftalmologia: "Oftalmologia",
