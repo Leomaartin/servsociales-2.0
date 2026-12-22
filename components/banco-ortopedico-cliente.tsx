@@ -29,13 +29,22 @@ const PARENTESCOS_FAMILIAR = [
   "Otro familiar",
 ];
 
-const COLOR_CATEGORIA: Record<string, { bg: string; color: string; border: string }> = {
-  Movilidad: { bg: "#eff6ff", color: "#1d4ed8", border: "#bfdbfe" },
-  "Apoyo y marcha": { bg: "#f0fdfa", color: "#0f766e", border: "#99f6e4" },
-  "Internación domiciliaria": { bg: "#f5f3ff", color: "#6d28d9", border: "#ddd6fe" },
-  Inmovilización: { bg: "#fffbeb", color: "#b45309", border: "#fde68a" },
-  "Asistencia diaria": { bg: "#fdf2f8", color: "#be185d", border: "#fbcfe8" },
-};
+function obtenerImagenElemento(nombre: string, categoria: string): string {
+  const txt = `${nombre} ${categoria}`.toLowerCase();
+  if (txt.includes("silla de ruedas")) return "/banco-ortopedico/silla-ruedas.jpg";
+  if (txt.includes("muleta") || txt.includes("andador")) return "/banco-ortopedico/muletas-andador.jpg";
+  if (txt.includes("bota") || txt.includes("walker") || txt.includes("bastón") || txt.includes("baston")) {
+    return "/banco-ortopedico/bota-baston.jpg";
+  }
+  if (txt.includes("cama") || txt.includes("colchón") || txt.includes("colchon")) {
+    return "/banco-ortopedico/cama-ortopedica.svg";
+  }
+  if (txt.includes("inodoro") || txt.includes("sanitaria") || txt.includes("elevador")) {
+    return "/banco-ortopedico/silla-sanitaria.svg";
+  }
+  if (txt.includes("movilidad")) return "/banco-ortopedico/silla-ruedas.jpg";
+  return "/banco-ortopedico/muletas-andador.jpg";
+}
 
 export default function BancoOrtopedicoCliente() {
   const [cargando, setCargando] = useState(true);
@@ -164,7 +173,7 @@ export default function BancoOrtopedicoCliente() {
   async function enviarSolicitud(e: React.FormEvent) {
     e.preventDefault();
     if (!elementoSeleccionado) {
-      setMsgErr("Seleccioná un elemento ortopédico del catálogo.");
+      setMsgErr("Seleccioná un elemento ortopédico de la lista.");
       return;
     }
     if (esParaFamiliar && !parentescoFamiliar.trim()) {
@@ -256,364 +265,476 @@ export default function BancoOrtopedicoCliente() {
       : elementos.filter((e) => e.categoria === categoriaActiva);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-      {/* BLOQUE INFORMATIVO + PDF OFICIAL */}
+    <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+      {/* 1. PRESENTACIÓN EDITORIAL CON FOTOGRAFÍA REAL */}
       <div
         style={{
           background: "#ffffff",
-          borderRadius: 20,
-          border: "1.5px solid #d2dae6",
-          padding: "20px 22px",
+          borderRadius: 24,
+          border: "1px solid #dce5f0",
+          padding: "26px 26px",
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: 18,
+          gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+          gap: 26,
           alignItems: "center",
-          boxShadow: "0 8px 24px rgba(15, 23, 42, 0.04)",
+          boxShadow: "0 12px 32px rgba(15, 23, 42, 0.05)",
         }}
       >
-        <div>
-          <span
-            style={{
-              display: "inline-block",
-              padding: "4px 11px",
-              borderRadius: 999,
-              background: "#eef1f6",
-              border: "1px solid #d2dae6",
-              color: "#334155",
-              fontSize: 11.5,
-              fontWeight: 800,
-              marginBottom: 8,
-            }}
-          >
-            PRÉSTAMO SOLIDARIO PARA ASOCIADOS
-          </span>
-          <h2 style={{ margin: "0 0 6px", fontSize: 19, fontWeight: 900, color: "#0f172a" }}>
-            Sistema de préstamo de elementos ortopédicos básicos
-          </h2>
-          <p style={{ margin: 0, fontSize: 14, color: "#475569", lineHeight: 1.55 }}>
-            Pensado para las necesidades más urgentes de los asociados. Podés iniciar tu solicitud online eligiendo un elemento del catálogo o descargar el formulario oficial para presentar en nuestra sede.
-          </p>
-        </div>
-
-        <div
-          style={{
-            background: "linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)",
-            borderRadius: 16,
-            border: "1.5px solid #bfdbfe",
-            padding: "16px 18px",
-            display: "flex",
-            flexDirection: "column",
-            gap: 10,
-          }}
-        >
-          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#1e3a8a" }}>
-            📄 Requisitos y Formulario Oficial (PDF)
-          </div>
-          <p style={{ margin: 0, fontSize: 12.5, color: "#475569", lineHeight: 1.45 }}>
-            Consultá los requisitos completos o descargá el formulario oficial para presentar en la sede de Servicios Sociales.
-          </p>
-          <a
-            href={PDF_OFICIAL_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              padding: "10px 16px",
-              borderRadius: 11,
-              background: "#1d4ed8",
-              color: "#ffffff",
-              fontSize: 13.5,
-              fontWeight: 800,
-              textDecoration: "none",
-              boxShadow: "0 6px 16px -4px rgba(29, 78, 216, 0.35)",
-            }}
-          >
-            <span>Ver / Descargar Requisitos y Formulario PDF</span>
-            <span>↗</span>
-          </a>
-        </div>
-      </div>
-
-      {/* PASO A PASO COMPACTO */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))",
-          gap: 10,
-        }}
-      >
-        {[
-          { n: "1", t: "Elegí el elemento", d: "Revisá el stock disponible en tiempo real.", c: "#2563eb", bg: "#eff6ff", b: "#bfdbfe" },
-          { n: "2", t: "Adjuntá orden médica", d: "Cargá foto o PDF del pedido del médico.", c: "#0d9488", bg: "#f0fdfa", b: "#99f6e4" },
-          { n: "3", t: "Revisión y aviso", d: "Administración aprueba y te avisa cuándo retirar.", c: "#7c3aed", bg: "#f5f3ff", b: "#ddd6fe" },
-          { n: "4", t: "Retiro y devolución", d: "Retirás por sede y devolvés al finalizar el uso.", c: "#d97706", bg: "#fffbeb", b: "#fde68a" },
-        ].map((s) => (
-          <div
-            key={s.n}
-            style={{
-              background: "#ffffff",
-              borderRadius: 14,
-              border: `1.5px solid ${s.b}`,
-              padding: "12px 14px",
-              display: "flex",
-              alignItems: "flex-start",
-              gap: 10,
-            }}
-          >
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <span
               style={{
-                width: 28,
-                height: 28,
-                borderRadius: 9,
-                background: s.bg,
-                color: s.c,
-                border: `1px solid ${s.b}`,
-                fontWeight: 900,
-                fontSize: 13,
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
+                width: 8,
+                height: 8,
+                borderRadius: "50%",
+                background: "#0d9488",
+              }}
+            />
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#0f766e",
+                textTransform: "uppercase",
+                letterSpacing: "0.6px",
               }}
             >
-              {s.n}
+              Préstamo solidario para asociados
             </span>
-            <div>
-              <div style={{ fontSize: 13.5, fontWeight: 800, color: "#0f172a" }}>{s.t}</div>
-              <div style={{ fontSize: 12, color: "#475569", marginTop: 2, lineHeight: 1.4 }}>{s.d}</div>
+          </div>
+
+          <h2
+            style={{
+              margin: 0,
+              fontSize: "clamp(22px, 2.8vw, 27px)",
+              fontWeight: 900,
+              color: "#0f172a",
+              lineHeight: 1.2,
+              letterSpacing: "-0.3px",
+            }}
+          >
+            Elementos ortopédicos básicos para acompañarte cuando más lo necesitás
+          </h2>
+
+          <p
+            style={{
+              margin: 0,
+              fontSize: 14.5,
+              color: "#475569",
+              lineHeight: 1.65,
+            }}
+          >
+            Podés iniciar el pedido de préstamo online desde esta página (para vos o un familiar) adjuntando la orden médica, o bien descargar el formulario oficial para presentarlo en nuestra sede.
+          </p>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 12,
+              paddingTop: 4,
+            }}
+          >
+            <a
+              href={PDF_OFICIAL_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "11px 18px",
+                borderRadius: 12,
+                background: "#0f172a",
+                color: "#ffffff",
+                fontSize: 13.5,
+                fontWeight: 800,
+                textDecoration: "none",
+                boxShadow: "0 8px 18px rgba(15, 23, 42, 0.18)",
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              <span>Requisitos y Formulario PDF</span>
+              <span style={{ opacity: 0.75 }}>↗</span>
+            </a>
+
+            <span style={{ fontSize: 12.5, color: "#64748b", fontWeight: 600 }}>
+              Presentación en sede de Servicios Sociales
+            </span>
+          </div>
+        </div>
+
+        {/* Composición limpia de fotos reales */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1.35fr 1fr",
+            gap: 10,
+            alignItems: "stretch",
+          }}
+        >
+          <div
+            style={{
+              borderRadius: 18,
+              overflow: "hidden",
+              border: "1px solid #e2e8f0",
+              background: "#f4f7fa",
+              minHeight: 220,
+            }}
+          >
+            <img
+              src="/banco-ortopedico/silla-ruedas.jpg"
+              alt="Silla de ruedas del Banco Ortopédico"
+              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+            />
+          </div>
+          <div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 10 }}>
+            <div
+              style={{
+                borderRadius: 16,
+                overflow: "hidden",
+                border: "1px solid #e2e8f0",
+                background: "#f4f7fa",
+              }}
+            >
+              <img
+                src="/banco-ortopedico/muletas-andador.jpg"
+                alt="Muletas y andador ortopédico"
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
+            </div>
+            <div
+              style={{
+                borderRadius: 16,
+                overflow: "hidden",
+                border: "1px solid #e2e8f0",
+                background: "#f4f7fa",
+              }}
+            >
+              <img
+                src="/banco-ortopedico/bota-baston.jpg"
+                alt="Bota Walker y bastón trípode"
+                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+              />
             </div>
           </div>
-        ))}
+        </div>
       </div>
 
-      {/* CATÁLOGO EN VIVO DE ELEMENTOS ORTOPÉDICOS */}
+      {/* 2. LÍNEA DE TIEMPO LIMPIA (SIN TARJETAS ENCAJONADAS) */}
+      <div
+        style={{
+          background: "linear-gradient(90deg, #f8fafc 0%, #f0f9ff 50%, #f8fafc 100%)",
+          borderRadius: 18,
+          border: "1px solid #e2e8f0",
+          padding: "18px 22px",
+        }}
+      >
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: 18,
+          }}
+        >
+          {[
+            { n: "1", t: "Elegís el elemento", d: "Revisás qué hay disponible en la lista." },
+            { n: "2", t: "Subís la orden médica", d: "Cargás foto o PDF y los datos del paciente." },
+            { n: "3", t: "Te confirmamos", d: "Administración revisa y te avisa cuándo retirar." },
+            { n: "4", t: "Retiro y devolución", d: "Retirás por sede y devolvés al terminar el uso." },
+          ].map((s, idx) => (
+            <div key={s.n} style={{ display: "flex", alignItems: "flex-start", gap: 11 }}>
+              <span
+                style={{
+                  width: 28,
+                  height: 28,
+                  borderRadius: "50%",
+                  background: ["#2563eb", "#0d9488", "#7c3aed", "#d97706"][idx],
+                  color: "#ffffff",
+                  fontSize: 13,
+                  fontWeight: 900,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                  marginTop: 1,
+                }}
+              >
+                {s.n}
+              </span>
+              <div>
+                <div style={{ fontSize: 13.5, fontWeight: 800, color: "#0f172a" }}>{s.t}</div>
+                <div style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.45, marginTop: 2 }}>
+                  {s.d}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3. LISTADO EDITORIAL ILUSTRADO DE ELEMENTOS (NO ESTILO CARDS DE TIENDA) */}
       <section
         style={{
           background: "#ffffff",
-          borderRadius: 20,
-          border: "1.5px solid #d2dae6",
-          padding: "22px 20px",
+          borderRadius: 22,
+          border: "1px solid #dce5f0",
+          overflow: "hidden",
+          boxShadow: "0 10px 28px rgba(15, 23, 42, 0.04)",
         }}
       >
+        {/* Cabecera de la lista + pestañas limpias */}
         <div
           style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            marginBottom: 14,
+            padding: "22px 24px 0",
+            borderBottom: "1px solid #e2e8f0",
           }}
         >
-          <div>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#0f172a" }}>
-              Catálogo de elementos disponibles
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: "#0f172a" }}>
+              Elementos disponibles en el Banco Ortopédico
             </h3>
-            <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
-              Tocá el elemento que necesitás para completar tu solicitud online.
+            <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#64748b" }}>
+              Consultá el stock actualizado en tiempo real y hacé clic en <strong>Solicitar</strong> para iniciar el trámite.
             </p>
           </div>
-        </div>
 
-        {/* Filtros por categoría */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 7, marginBottom: 16 }}>
-          {categorias.map((cat) => {
-            const active = categoriaActiva === cat;
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setCategoriaActiva(cat)}
-                style={{
-                  padding: "6px 13px",
-                  borderRadius: 999,
-                  border: active ? "1.5px solid #334155" : "1px solid #cbd5e1",
-                  background: active ? "#1e293b" : "#f8fafc",
-                  color: active ? "#ffffff" : "#334155",
-                  fontSize: 12.5,
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                {cat === "TODAS" ? `Todos (${elementos.length})` : cat}
-              </button>
-            );
-          })}
-        </div>
-
-        {cargando ? (
-          <LoaderEspera texto="Cargando stock del Banco Ortopédico..." compacto />
-        ) : elementosFiltrados.length === 0 ? (
-          <div style={{ padding: 24, textAlign: "center", color: "#64748b", fontSize: 14 }}>
-            No hay elementos disponibles en esta categoría.
-          </div>
-        ) : (
           <div
             style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(245px, 1fr))",
-              gap: 12,
+              display: "flex",
+              gap: 18,
+              overflowX: "auto",
+              paddingBottom: 0,
             }}
           >
-            {elementosFiltrados.map((el) => {
+            {categorias.map((cat) => {
+              const active = categoriaActiva === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategoriaActiva(cat)}
+                  style={{
+                    background: "transparent",
+                    border: "none",
+                    borderBottom: active ? "2.5px solid #0f766e" : "2.5px solid transparent",
+                    padding: "8px 2px 11px",
+                    color: active ? "#0f766e" : "#64748b",
+                    fontSize: 13.5,
+                    fontWeight: active ? 800 : 600,
+                    cursor: "pointer",
+                    whiteSpace: "nowrap",
+                    transition: "color 0.15s ease",
+                  }}
+                >
+                  {cat === "TODAS" ? `Todos (${elementos.length})` : cat}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Filas limpias con imagen, descripción, disponibilidad y botón discreto */}
+        {cargando ? (
+          <LoaderEspera texto="Consultando stock del Banco Ortopédico..." compacto />
+        ) : elementosFiltrados.length === 0 ? (
+          <div style={{ padding: 32, textAlign: "center", color: "#64748b", fontSize: 14 }}>
+            No hay elementos cargados en esta categoría.
+          </div>
+        ) : (
+          <div>
+            {elementosFiltrados.map((el, idx) => {
               const disp = el.disponibles ?? el.stockTotal;
               const hayStock = disp > 0;
               const sel = elementoSeleccionado?.id === el.id;
-              const catStyle = COLOR_CATEGORIA[el.categoria] || {
-                bg: "#f1f5f9",
-                color: "#334155",
-                border: "#cbd5e1",
-              };
+              const imgSrc = obtenerImagenElemento(el.nombre, el.categoria);
 
               return (
-                <button
+                <div
                   key={el.id}
-                  type="button"
-                  onClick={() => seleccionarElemento(el)}
                   style={{
-                    textAlign: "left",
-                    padding: "16px",
-                    borderRadius: 16,
-                    background: sel ? "#f0f9ff" : "#ffffff",
-                    border: sel ? "2px solid #2563eb" : "1.5px solid #e2e8f0",
-                    boxShadow: sel
-                      ? "0 10px 24px -8px rgba(37, 99, 235, 0.25)"
-                      : "0 4px 12px rgba(15, 23, 42, 0.03)",
-                    cursor: "pointer",
                     display: "flex",
-                    flexDirection: "column",
+                    flexWrap: "wrap",
+                    alignItems: "center",
                     justifyContent: "space-between",
-                    gap: 10,
-                    transition: "all 0.15s ease",
+                    gap: 16,
+                    padding: "16px 24px",
+                    background: sel ? "#f0fdfa" : "#ffffff",
+                    borderBottom: idx < elementosFiltrados.length - 1 ? "1px solid #eef2f6" : "none",
+                    transition: "background 0.15s ease",
                   }}
                 >
-                  <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 16, flex: "1 1 320px", minWidth: 0 }}>
                     <div
                       style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 6,
-                        marginBottom: 8,
-                        flexWrap: "wrap",
+                        width: 72,
+                        height: 72,
+                        borderRadius: 16,
+                        overflow: "hidden",
+                        border: "1px solid #e2e8f0",
+                        background: "#f4f7fa",
+                        flexShrink: 0,
                       }}
                     >
-                      <span
-                        style={{
-                          padding: "2px 9px",
-                          borderRadius: 999,
-                          background: catStyle.bg,
-                          color: catStyle.color,
-                          border: `1px solid ${catStyle.border}`,
-                          fontSize: 11,
-                          fontWeight: 800,
-                        }}
-                      >
-                        {el.categoria}
-                      </span>
-                      <span
-                        style={{
-                          padding: "2px 9px",
-                          borderRadius: 999,
-                          background: hayStock ? "#dcfce7" : "#fef3c7",
-                          color: hayStock ? "#166534" : "#92400e",
-                          fontSize: 11,
-                          fontWeight: 900,
-                        }}
-                      >
-                        {hayStock
-                          ? `${disp} ${disp === 1 ? "disponible" : "disponibles"}`
-                          : "Sin stock (espera)"}
-                      </span>
+                      <img
+                        src={imgSrc}
+                        alt={el.nombre}
+                        style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                      />
                     </div>
 
-                    <div style={{ fontSize: 15.5, fontWeight: 900, color: "#0f172a", marginBottom: 4 }}>
-                      {el.nombre}
-                    </div>
-                    {el.descripcion && (
-                      <div style={{ fontSize: 12.5, color: "#475569", lineHeight: 1.45 }}>
-                        {el.descripcion}
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                        <span style={{ fontSize: 15.5, fontWeight: 800, color: "#0f172a" }}>
+                          {el.nombre}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            color: "#64748b",
+                          }}
+                        >
+                          · {el.categoria}
+                        </span>
                       </div>
-                    )}
+                      {el.descripcion && (
+                        <p
+                          style={{
+                            margin: "4px 0 0",
+                            fontSize: 13.5,
+                            color: "#475569",
+                            lineHeight: 1.45,
+                          }}
+                        >
+                          {el.descripcion}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div
                     style={{
-                      paddingTop: 8,
-                      borderTop: "1px solid #f1f5f9",
                       display: "flex",
-                      justifyContent: "space-between",
                       alignItems: "center",
-                      fontSize: 12.5,
-                      fontWeight: 800,
-                      color: sel ? "#1d4ed8" : "#334155",
+                      gap: 16,
+                      flexWrap: "wrap",
+                      marginLeft: "auto",
                     }}
                   >
-                    <span>{sel ? "✓ Seleccionado" : "Solicitar préstamo"}</span>
-                    <span>→</span>
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 7,
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: hayStock ? "#0f766e" : "#b45309",
+                        minWidth: 130,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 8,
+                          height: 8,
+                          borderRadius: "50%",
+                          background: hayStock ? "#14b8a6" : "#f59e0b",
+                        }}
+                      />
+                      <span>
+                        {hayStock
+                          ? `${disp} ${disp === 1 ? "disponible" : "disponibles"}`
+                          : "Lista de espera"}
+                      </span>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => seleccionarElemento(el)}
+                      style={{
+                        padding: "9px 18px",
+                        borderRadius: 10,
+                        border: sel ? "1.5px solid #0f766e" : "1.5px solid #cbd5e1",
+                        background: sel ? "#0f766e" : "#ffffff",
+                        color: sel ? "#ffffff" : "#0f172a",
+                        fontSize: 13.5,
+                        fontWeight: 800,
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      {sel ? "✓ Seleccionado" : "Solicitar"}
+                    </button>
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
         )}
       </section>
 
-      {/* FORMULARIO ONLINE DE SOLICITUD */}
+      {/* 4. FORMULARIO ONLINE DE SOLICITUD */}
       {elementoSeleccionado && (
         <div
           ref={formRef}
           style={{
             scrollMarginTop: 90,
             background: "#ffffff",
-            borderRadius: 20,
-            border: "2px solid #2563eb",
-            padding: "22px 22px",
-            boxShadow: "0 14px 32px -10px rgba(37, 99, 235, 0.18)",
+            borderRadius: 22,
+            border: "2px solid #0f766e",
+            padding: "24px 24px",
+            boxShadow: "0 16px 36px -12px rgba(15, 118, 110, 0.2)",
           }}
         >
           <div
             style={{
               display: "flex",
               justifyContent: "space-between",
-              alignItems: "flex-start",
-              gap: 10,
-              marginBottom: 16,
+              alignItems: "center",
+              gap: 14,
+              marginBottom: 18,
+              paddingBottom: 16,
+              borderBottom: "1px solid #e2e8f0",
             }}
           >
-            <div>
-              <span
+            <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+              <img
+                src={obtenerImagenElemento(elementoSeleccionado.nombre, elementoSeleccionado.categoria)}
+                alt={elementoSeleccionado.nombre}
                 style={{
-                  display: "inline-block",
-                  padding: "3px 10px",
-                  borderRadius: 999,
-                  background: "#eff6ff",
-                  color: "#1d4ed8",
-                  fontSize: 11,
-                  fontWeight: 900,
-                  marginBottom: 5,
+                  width: 56,
+                  height: 56,
+                  borderRadius: 14,
+                  objectFit: "cover",
+                  border: "1px solid #cbd5e1",
                 }}
-              >
-                SOLICITUD ONLINE · BANCO ORTOPÉDICO
-              </span>
-              <h3 style={{ margin: 0, fontSize: 19, fontWeight: 900, color: "#0f172a" }}>
-                {elementoSeleccionado.nombre}
-              </h3>
-              {(elementoSeleccionado.disponibles ?? 0) <= 0 && (
-                <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>
-                  Actualmente sin stock inmediato: tu solicitud quedará registrada en revisión / lista de espera.
-                </p>
-              )}
+              />
+              <div>
+                <div style={{ fontSize: 11.5, fontWeight: 800, color: "#0f766e", textTransform: "uppercase", letterSpacing: "0.5px" }}>
+                  Solicitud de préstamo online
+                </div>
+                <h3 style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 900, color: "#0f172a" }}>
+                  {elementoSeleccionado.nombre}
+                </h3>
+                {(elementoSeleccionado.disponibles ?? 0) <= 0 && (
+                  <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>
+                    Actualmente sin stock inmediato: tu pedido quedará registrado en lista de espera.
+                  </p>
+                )}
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setElementoSeleccionado(null)}
               style={{
-                width: 32,
-                height: 32,
+                width: 34,
+                height: 34,
                 borderRadius: "50%",
                 border: "1px solid #cbd5e1",
                 background: "#f8fafc",
@@ -630,8 +751,8 @@ export default function BancoOrtopedicoCliente() {
               style={{
                 padding: 20,
                 borderRadius: 14,
-                background: "#eff6ff",
-                border: "1.5px solid #bfdbfe",
+                background: "#f0fdfa",
+                border: "1px solid #99f6e4",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
@@ -640,14 +761,14 @@ export default function BancoOrtopedicoCliente() {
               }}
             >
               <div style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>
-                Tenés que iniciar sesión para solicitar un elemento del Banco Ortopédico.
+                Iniciá sesión con tu cuenta de asociado para enviar tu solicitud online.
               </div>
               <Link
                 href="/login"
                 style={{
                   padding: "10px 18px",
                   borderRadius: 10,
-                  background: "#1d4ed8",
+                  background: "#0f766e",
                   color: "#ffffff",
                   fontWeight: 800,
                   fontSize: 13.5,
@@ -658,20 +779,20 @@ export default function BancoOrtopedicoCliente() {
               </Link>
             </div>
           ) : (
-            <form onSubmit={enviarSolicitud} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+            <form onSubmit={enviarSolicitud} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {/* Selector Para mí / Para un familiar */}
               <div
                 style={{
-                  padding: "12px 14px",
-                  borderRadius: 13,
+                  padding: "13px 15px",
+                  borderRadius: 14,
                   background: esParaFamiliar ? "#f5f3ff" : "#f8fafc",
-                  border: esParaFamiliar ? "1.5px solid #a78bfa" : "1px solid #cbd5e1",
+                  border: esParaFamiliar ? "1.5px solid #a78bfa" : "1px solid #e2e8f0",
                   display: "flex",
                   flexDirection: "column",
                   gap: 10,
                 }}
               >
-                <div style={{ fontSize: 12.5, fontWeight: 800, color: esParaFamiliar ? "#5b21b6" : "#1e293b" }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: esParaFamiliar ? "#5b21b6" : "#1e293b" }}>
                   ¿Para quién es el elemento ortopédico?
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -681,9 +802,9 @@ export default function BancoOrtopedicoCliente() {
                     style={{
                       padding: "9px 12px",
                       borderRadius: 10,
-                      border: !esParaFamiliar ? "2px solid #1d4ed8" : "1px solid #cbd5e1",
-                      background: !esParaFamiliar ? "#eff6ff" : "#ffffff",
-                      color: !esParaFamiliar ? "#1d4ed8" : "#475569",
+                      border: !esParaFamiliar ? "2px solid #0f766e" : "1px solid #cbd5e1",
+                      background: !esParaFamiliar ? "#f0fdfa" : "#ffffff",
+                      color: !esParaFamiliar ? "#0f766e" : "#475569",
                       fontWeight: 800,
                       fontSize: 13,
                       cursor: "pointer",
@@ -744,7 +865,7 @@ export default function BancoOrtopedicoCliente() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
                   gap: 12,
                 }}
               >
@@ -847,7 +968,7 @@ export default function BancoOrtopedicoCliente() {
                   rows={2}
                   value={observaciones}
                   onChange={(e) => setObservaciones(e.target.value)}
-                  placeholder="Ej. Post-operatorio de cadera, necesita retiro urgente..."
+                  placeholder="Ej. Post-operatorio, necesita retiro urgente..."
                   className="form-input"
                   style={{ resize: "vertical" }}
                 />
@@ -855,17 +976,17 @@ export default function BancoOrtopedicoCliente() {
 
               <div
                 style={{
-                  padding: "13px 15px",
-                  borderRadius: 12,
+                  padding: "14px 16px",
+                  borderRadius: 13,
                   background: "#f8fafc",
-                  border: "1.5px dashed #93c5fd",
+                  border: "1.5px dashed #99f6e4",
                 }}
               >
                 <label
                   htmlFor="input-orden-ortopedica"
-                  style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#1e3a8a", marginBottom: 6 }}
+                  style={{ display: "block", fontSize: 13, fontWeight: 800, color: "#0f766e", marginBottom: 6 }}
                 >
-                  Orden médica / indicación del profesional (obligatoria — JPG, PNG o PDF) *
+                  Orden médica / indicación profesional (obligatoria — JPG, PNG o PDF) *
                 </label>
                 <input
                   id="input-orden-ortopedica"
@@ -880,7 +1001,7 @@ export default function BancoOrtopedicoCliente() {
                       <img
                         src={ordenMedica.dataUrl}
                         alt="Vista previa"
-                        style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, border: "1px solid #bfdbfe" }}
+                        style={{ width: 64, height: 64, objectFit: "cover", borderRadius: 10, border: "1px solid #99f6e4" }}
                       />
                     )}
                     <span style={{ fontSize: 12.5, fontWeight: 700, color: "#0f172a" }}>
@@ -931,7 +1052,7 @@ export default function BancoOrtopedicoCliente() {
                     padding: "11px 22px",
                     borderRadius: 11,
                     border: "none",
-                    background: "#1d4ed8",
+                    background: "#0f766e",
                     color: "#ffffff",
                     fontWeight: 800,
                     fontSize: 14,
@@ -952,8 +1073,8 @@ export default function BancoOrtopedicoCliente() {
         subtextoCarga="Estamos registrando tu pedido y la orden médica adjunta."
         exito={modalExito}
         onCerrarExito={() => setModalExito(null)}
-        accent="#2563eb"
-        deep="#1e3a8a"
+        accent="#0d9488"
+        deep="#0f766e"
       />
     </div>
   );
