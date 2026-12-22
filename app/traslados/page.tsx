@@ -747,406 +747,180 @@ export default function TrasladosPage() {
         </Link>
       </div>
 
-      {/* NUEVA PORTADA: VIAJES DISPONIBLES + PASO A PASO (ESTILO MODERNO MULTI-TONO) */}
-      {(() => {
-        const viajesAbiertos72h = viajesActivos.filter(
-          (v) => !esViajeDentroDe72h(v.fecha || hoyStr, v.horaSalida)
-        );
-        const destacados = (viajesAbiertos72h.length > 0 ? viajesAbiertos72h : viajesActivos).slice(0, 3);
-        const pasos = [
-          {
-            num: "01",
-            titulo: "Filtrá tu viaje",
-            desc: "Elegí motivo, salida, destino y fecha.",
-            color: "#2563eb",
-            bg: "#eff6ff",
-            border: "#bfdbfe",
-            icon: (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-            ),
-          },
-          {
-            num: "02",
-            titulo: "Elegí horario",
-            desc: "Mirá asientos libres y la ruta proyectada.",
-            color: "#0d9488",
-            bg: "#f0fdfa",
-            border: "#99f6e4",
-            icon: (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            ),
-          },
-          {
-            num: "03",
-            titulo: "Completá datos",
-            desc: "Reservá para vos o para un familiar.",
-            color: "#7c3aed",
-            bg: "#f5f3ff",
-            border: "#ddd6fe",
-            icon: (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            ),
-          },
-          {
-            num: "04",
-            titulo: "Confirmación",
-            desc: "Te avisamos apenas se apruebe tu lugar.",
-            color: "#d97706",
-            bg: "#fffbeb",
-            border: "#fde68a",
-            icon: (
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                <polyline points="22 4 12 14.01 9 11.01" />
-              </svg>
-            ),
-          },
-        ];
+      {/* PASO A PASO CLARO Y MODERNO */}
+      <section
+        style={{
+          position: "relative",
+          overflow: "hidden",
+          borderRadius: 24,
+          background: "linear-gradient(145deg, #ffffff 0%, #f4f8ff 55%, #f5f3ff 100%)",
+          border: "1.5px solid #dbeafe",
+          padding: "24px 24px 22px",
+          marginBottom: 28,
+          boxShadow: "0 14px 34px -14px rgba(37, 99, 235, 0.14), 0 4px 14px rgba(15, 23, 42, 0.04)",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 5,
+            background: "linear-gradient(90deg, #2563eb 0%, #0d9488 36%, #7c3aed 72%, #f59e0b 100%)",
+          }}
+        />
 
-        return (
-          <section
+        <div style={{ textAlign: "center", marginBottom: 18 }}>
+          <h1
             style={{
-              position: "relative",
-              overflow: "hidden",
-              borderRadius: 26,
-              background: "linear-gradient(145deg, #ffffff 0%, #f4f8ff 52%, #f5f3ff 100%)",
-              border: "1.5px solid #dbeafe",
-              padding: "28px 26px 26px",
-              marginBottom: 28,
-              boxShadow: "0 18px 40px -14px rgba(37, 99, 235, 0.14), 0 6px 18px rgba(15, 23, 42, 0.04)",
+              margin: "0 0 4px",
+              fontSize: "clamp(20px, 2.6vw, 25px)",
+              fontWeight: 900,
+              color: "#0f172a",
+              letterSpacing: "-0.3px",
             }}
           >
-            {/* Barra superior degradada multi-tono */}
-            <div
-              style={{
-                position: "absolute",
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 5,
-                background: "linear-gradient(90deg, #2563eb 0%, #0d9488 36%, #7c3aed 72%, #f59e0b 100%)",
-              }}
-            />
+            ¿Cómo reservar tu traslado? Paso a paso
+          </h1>
+          <p style={{ margin: 0, fontSize: 13.5, color: "#475569", fontWeight: 500 }}>
+            Seguí estos 4 pasos simples para pedir tu lugar (con al menos 72 hs de anticipación).
+          </p>
+        </div>
 
-            {/* CABECERA: VIAJES DISPONIBLES */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gap: 12,
+          }}
+        >
+          {[
+            {
+              num: "1",
+              titulo: "Buscá tu viaje",
+              desc: "Elegí el motivo, desde dónde salís, tu destino y la fecha.",
+              color: "#2563eb",
+              bg: "#eff6ff",
+              border: "#bfdbfe",
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="11" cy="11" r="8" />
+                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                </svg>
+              ),
+            },
+            {
+              num: "2",
+              titulo: "Elegí horario",
+              desc: "Seleccioná el viaje disponible que te quede cómodo.",
+              color: "#0d9488",
+              bg: "#f0fdfa",
+              border: "#99f6e4",
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+              ),
+            },
+            {
+              num: "3",
+              titulo: "Completá los datos",
+              desc: "Cargá tus datos (o los de un familiar) y enviá la solicitud.",
+              color: "#7c3aed",
+              bg: "#f5f3ff",
+              border: "#ddd6fe",
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              ),
+            },
+            {
+              num: "4",
+              titulo: "Esperá confirmación",
+              desc: "Queda en revisión y te avisamos cuando se apruebe tu lugar.",
+              color: "#d97706",
+              bg: "#fffbeb",
+              border: "#fde68a",
+              icon: (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              ),
+            },
+          ].map((p) => (
             <div
+              key={p.num}
               style={{
+                background: "#ffffff",
+                borderRadius: 16,
+                border: `1.5px solid ${p.border}`,
+                padding: "15px 16px",
                 display: "flex",
-                justifyContent: "space-between",
                 alignItems: "flex-start",
-                flexWrap: "wrap",
-                gap: 16,
-                marginBottom: 20,
+                gap: 12,
+                boxShadow: "0 4px 12px rgba(15, 23, 42, 0.03)",
               }}
             >
-              <div>
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 12,
+                  background: p.bg,
+                  border: `1px solid ${p.border}`,
+                  color: p.color,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                {p.icon}
+              </div>
+              <div style={{ minWidth: 0 }}>
                 <div
                   style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 8,
-                    padding: "5px 12px",
-                    borderRadius: 999,
-                    background: "#eff6ff",
-                    border: "1px solid #bfdbfe",
-                    color: "#1d4ed8",
-                    fontSize: 12,
-                    fontWeight: 800,
-                    marginBottom: 10,
+                    fontSize: 11,
+                    fontWeight: 900,
+                    color: p.color,
+                    letterSpacing: "0.4px",
+                    marginBottom: 2,
                   }}
                 >
-                  <span
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: "50%",
-                      background: "#0ea5e9",
-                      boxShadow: "0 0 0 3px rgba(14, 165, 233, 0.25)",
-                    }}
-                  />
-                  <span>
-                    {cargando
-                      ? "Cargando programación..."
-                      : `${viajesActivos.length} viajes programados · ${viajesAbiertos72h.length} abiertos (+72 hs)`}
-                  </span>
+                  PASO {p.num}
                 </div>
-
-                <h1
+                <div
                   style={{
-                    margin: "0 0 6px",
-                    fontSize: "clamp(24px, 3.2vw, 32px)",
-                    fontWeight: 900,
+                    fontSize: 14.5,
+                    fontWeight: 800,
                     color: "#0f172a",
-                    letterSpacing: "-0.4px",
-                    lineHeight: 1.15,
+                    lineHeight: 1.25,
                   }}
                 >
-                  Viajes disponibles
-                </h1>
-                <p style={{ margin: 0, fontSize: 14.5, color: "#475569", lineHeight: 1.5 }}>
-                  Consultá las próximas salidas habilitadas, elegí tu horario y reservá tu lugar online.
-                </p>
-              </div>
-
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 9, alignItems: "center" }}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById("seccion-viajes-disponibles");
-                    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                  }}
+                  {p.titulo}
+                </div>
+                <div
                   style={{
-                    padding: "10px 16px",
-                    borderRadius: 12,
-                    border: "none",
-                    background: "linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)",
-                    color: "#ffffff",
-                    fontSize: 13.5,
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    boxShadow: "0 8px 18px -4px rgba(37, 99, 235, 0.4)",
+                    fontSize: 12.5,
+                    color: "#475569",
+                    lineHeight: 1.45,
+                    marginTop: 3,
                   }}
                 >
-                  Ver todos los viajes ({viajesActivos.length})
-                </button>
-
-                <button
-                  type="button"
-                  onClick={abrirModalSolicitudEspecial}
-                  style={{
-                    padding: "10px 16px",
-                    borderRadius: 12,
-                    border: "1.5px solid #c4b5fd",
-                    background: "#ffffff",
-                    color: "#5b21b6",
-                    fontSize: 13.5,
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  + Solicitar traslado especial
-                </button>
+                  {p.desc}
+                </div>
               </div>
             </div>
-
-            {/* TARJETAS DESTACADAS DE PRÓXIMOS VIAJES DISPONIBLES */}
-            {!cargando && destacados.length > 0 && (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-                  gap: 12,
-                  marginBottom: 22,
-                }}
-              >
-                {destacados.map((v) => {
-                  const tr = obtenerTransporte(v.transporteId);
-                  const ocupados = obtenerOrdenesDeViaje(v.id).reduce(
-                    (acc, o) => acc + (o.acompanante ? 2 : 1),
-                    0
-                  );
-                  const cap = tr ? tr.lugaresDisp : 4;
-                  const libres = Math.max(0, cap - ocupados);
-                  const cerrado72 = esViajeDentroDe72h(v.fecha || hoyStr, v.horaSalida);
-
-                  return (
-                    <button
-                      key={`dest-${v.id}`}
-                      type="button"
-                      onClick={() => {
-                        setDestinoFiltro(v.destino);
-                        setFechaFiltro(v.fecha || "");
-                        const el = document.getElementById("seccion-viajes-disponibles");
-                        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      style={{
-                        textAlign: "left",
-                        padding: "14px 16px",
-                        borderRadius: 16,
-                        background: "#ffffff",
-                        border: "1px solid #e2e8f0",
-                        boxShadow: "0 6px 16px rgba(15, 23, 42, 0.05)",
-                        cursor: "pointer",
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 6,
-                        transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                      }}
-                    >
-                      <div
-                        style={{
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 8,
-                          width: "100%",
-                        }}
-                      >
-                        <span
-                          style={{
-                            fontSize: 11.5,
-                            fontWeight: 800,
-                            padding: "3px 9px",
-                            borderRadius: 999,
-                            background: cerrado72 ? "#f1f5f9" : "#ecfeff",
-                            color: cerrado72 ? "#64748b" : "#0e7490",
-                            border: `1px solid ${cerrado72 ? "#cbd5e1" : "#a5f3fc"}`,
-                          }}
-                        >
-                          {v.horaSalida} hs · {tr ? tr.tipo : "Vehículo"}
-                        </span>
-                        <span
-                          style={{
-                            fontSize: 11.5,
-                            fontWeight: 800,
-                            color: libres > 0 ? "#0f766e" : "#dc2626",
-                          }}
-                        >
-                          {libres > 0 ? `${libres} ${libres === 1 ? "lugar" : "lugares"}` : "Completo"}
-                        </span>
-                      </div>
-
-                      <div
-                        style={{
-                          fontSize: 15,
-                          fontWeight: 900,
-                          color: "#0f172a",
-                          lineHeight: 1.25,
-                        }}
-                      >
-                        {v.destino}
-                      </div>
-
-                      <div style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
-                        {formatearFechaViaje(v.fecha || hoyStr)} · Salida: {v.partida}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* SECCIÓN PASO A PASO CON COLORES DIFERENCIADOS */}
-            <div
-              style={{
-                paddingTop: 18,
-                borderTop: "1px dashed #cbd5e1",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  marginBottom: 12,
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 900,
-                    color: "#334155",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.6px",
-                  }}
-                >
-                  ¿Cómo funciona? Paso a paso
-                </span>
-                <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
-                  Inscripción habilitada hasta 72 hs antes de cada salida
-                </span>
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                  gap: 12,
-                }}
-              >
-                {pasos.map((p) => (
-                  <div
-                    key={p.num}
-                    style={{
-                      background: "#ffffff",
-                      borderRadius: 16,
-                      border: `1.5px solid ${p.border}`,
-                      padding: "14px 15px",
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 12,
-                      boxShadow: "0 4px 12px rgba(15, 23, 42, 0.03)",
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 40,
-                        height: 40,
-                        borderRadius: 12,
-                        background: p.bg,
-                        border: `1px solid ${p.border}`,
-                        color: p.color,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {p.icon}
-                    </div>
-                    <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 900,
-                          color: p.color,
-                          letterSpacing: "0.4px",
-                          marginBottom: 2,
-                        }}
-                      >
-                        PASO {p.num}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 14,
-                          fontWeight: 800,
-                          color: "#0f172a",
-                          lineHeight: 1.25,
-                        }}
-                      >
-                        {p.titulo}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 12.5,
-                          color: "#475569",
-                          lineHeight: 1.4,
-                          marginTop: 3,
-                        }}
-                      >
-                        {p.desc}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        );
-      })()}
+          ))}
+        </div>
+      </section>
 
       {errorMsg && (
         <div
