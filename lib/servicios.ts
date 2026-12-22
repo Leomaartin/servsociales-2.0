@@ -35,6 +35,8 @@ export interface ServicioSocialItem {
   imagen?: string;
   /** Información descriptiva del servicio para el modal de ayuda */
   info: string;
+  /** Etiqueta del botón principal de la tarjeta (por defecto "Ver turnos") */
+  accionLabel?: string;
   disponibleOnline?: boolean;
 }
 
@@ -58,6 +60,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "enfermeria",
     href: "/turnos/enfermeria",
     imagen: "/servicios/enfermeria.jpg",
+    accionLabel: "Ver prestadores",
     info: "Servicio de 08:00 a 22:00 horas que se presta a través de unidades asistenciales al servicio de Cooperativa, en consultorio y a domicilio. Las órdenes médicas para las prácticas que cubren las enfermerías deben autorizarse previamente en Servicios Sociales de la Cooperativa de Electricidad de Zárate."
   },
   {
@@ -121,6 +124,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "sepelio",
     href: "/turnos/sepelio",
     imagen: "/servicios/sepelio.jpg",
+    accionLabel: "Ver contacto",
     info: "Servicio integral de velatorio y sepelio, incluye el ataúd y el pago de los derechos de cementerio a los asociados que residen en Zárate y Lima. El trámite se realiza directamente con el prestador.Este servicio se brinda en el marco del Reglamento de Servicios Sociales, luego de transcurridos los seis meses de adhesión a los Servicios Sociales.",
   },
   {
@@ -142,6 +146,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "emergencias",
     href: "/turnos/emergencias",
     imagen: "/servicios/emergencias.jpg",
+    accionLabel: "Ver urgencias",
     info: "Dentro del partido de Zárate, a domicilio, las 24 horas, todos los días del año. A través de unidades móviles (UTIM) al servicio de CEZ. El usuario deberá solicitar el móvil por teléfono al prestador (Zárate: Semzar – Lima: Cospli), y responder a las preguntas del radioperador de turno, quien determinará el código de acuerdo a la complejidad y asignará el móvil correspondiente.",
   },
   {
@@ -163,6 +168,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "banco-ortopedico",
     href: "/turnos/banco-ortopedico",
     imagen: "/servicios/banco-ortopedico.jpg",
+    accionLabel: "Solicitar elemento",
     info: "Sistema de préstamo de elementos ortopédicos básicos pensado en las necesidades más urgentes de los asociados. Consulte aquí Requisitos y Formulario de solicitud para ser presentando en nuestra sede.",
   },
   {

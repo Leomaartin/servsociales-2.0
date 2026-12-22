@@ -184,7 +184,7 @@ export default function HomePage() {
                         <li className="servicio-action-item">
                           <Link
                             href={servicio.href}
-                            aria-label={`Ver turnos de ${servicio.nombre}`}
+                            aria-label={`${servicio.accionLabel || "Ver turnos"} de ${servicio.nombre}`}
                             data-action="turnos"
                             className="servicio-action-btn"
                           >
@@ -206,7 +206,9 @@ export default function HomePage() {
                               <path d="M9 15l2 2 4-4" />
                             </svg>
                           </Link>
-                          <div className="servicio-action-tooltip">Ver turnos</div>
+                          <div className="servicio-action-tooltip">
+                            {servicio.accionLabel || "Ver turnos"}
+                          </div>
                         </li>
 
                         <li className="servicio-action-item">
@@ -317,7 +319,7 @@ export default function HomePage() {
                         textDecoration: "none",
                       }}
                     >
-                      <span>Ver turnos</span>
+                      <span>{servicio.accionLabel || "Ver turnos"}</span>
                       <span aria-hidden="true">→</span>
                     </Link>
 
@@ -552,7 +554,7 @@ export default function HomePage() {
                   boxShadow: `0 8px 18px -4px ${servicioInfoModal.glow}`,
                 }}
               >
-                <span>Ver turnos</span>
+                <span>{servicioInfoModal.accionLabel || "Ver turnos"}</span>
                 <span aria-hidden="true">→</span>
               </Link>
             </div>
