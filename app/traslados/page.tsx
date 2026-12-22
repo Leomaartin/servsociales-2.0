@@ -5,7 +5,6 @@ import Link from "next/link";
 import VehiculoAsientos from "../../components/vehiculo-asientos";
 import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
 import MapaGoogle from "../../components/mapa-google";
-import BannerAnimado from "../../components/banner-animado";
 import MapaSelectorDomicilio from "../../components/mapa-selector-domicilio";
 import ModalEstadoSolicitud, { type SolicitudEnviadaInfo } from "../../components/modal-estado-solicitud";
 import { esSalidaADomicilio, formatearPuntoPartida } from "../../lib/geo-utils";
@@ -748,17 +747,370 @@ export default function TrasladosPage() {
         </Link>
       </div>
 
-      {/* BANNER ENCUADRADO ELEGANTE */}
-      <BannerAnimado />
+      {/* NUEVO HERO PANEL INTERACTIVO DE TRASLADOS (SIN CARRUSEL) */}
+      {(() => {
+        const viajesAbiertos72h = viajesActivos.filter(
+          (v) => !esViajeDentroDe72h(v.fecha || hoyStr, v.horaSalida)
+        );
+        const proximaSalida = viajesAbiertos72h[0] || viajesActivos[0] || null;
+        return (
+          <section
+            style={{
+              position: "relative",
+              overflow: "hidden",
+              borderRadius: 24,
+              background: "linear-gradient(135deg, #0f3620 0%, #184e2c 52%, #1f6b3d 100%)",
+              color: "#ffffff",
+              padding: "28px 26px",
+              marginBottom: 24,
+              boxShadow: "0 18px 42px -12px rgba(15, 54, 32, 0.35)",
+              border: "1px solid rgba(212, 225, 55, 0.28)",
+            }}
+          >
+            {/* Decoración sutil de rutas en el fondo */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 420 220"
+              style={{
+                position: "absolute",
+                right: -20,
+                top: -10,
+                width: 360,
+                height: 200,
+                opacity: 0.12,
+                pointerEvents: "none",
+              }}
+            >
+              <path
+                d="M20 180 C 110 160, 120 40, 220 70 S 330 170, 400 30"
+                fill="none"
+                stroke="#d4e137"
+                strokeWidth="3"
+                strokeDasharray="7 7"
+              />
+              <circle cx="20" cy="180" r="6" fill="#d4e137" />
+              <circle cx="220" cy="70" r="6" fill="#ffffff" />
+              <circle cx="400" cy="30" r="7" fill="#d4e137" />
+            </svg>
 
-      <div style={{ textAlign: "center", marginBottom: 28 }}>
-        <h1 style={{ margin: "0 0 8px", fontSize: 28, fontWeight: 800, color: "#184e2c" }}>
-          Reservá tu lugar de viaje
-        </h1>
-        <p style={{ margin: 0, color: "#4d6b57", fontSize: 15 }}>
-          Buscá tu viaje, consultá la ruta proyectada y completá tus datos para anotarte.
-        </p>
-      </div>
+            <div
+              style={{
+                position: "relative",
+                zIndex: 1,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+                gap: 22,
+                alignItems: "center",
+              }}
+            >
+              {/* Columna izquierda: título, flujo y accesos rápidos */}
+              <div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                    padding: "5px 12px",
+                    borderRadius: 999,
+                    background: "rgba(212, 225, 55, 0.16)",
+                    border: "1px solid rgba(212, 225, 55, 0.45)",
+                    color: "#e9f37c",
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    letterSpacing: "0.45px",
+                    marginBottom: 12,
+                  }}
+                >
+                  <span>🚐</span>
+                  <span>SERVICIOS SOCIALES · TRASLADO DE PACIENTES</span>
+                </div>
+
+                <h1
+                  style={{
+                    margin: "0 0 8px",
+                    fontSize: "clamp(24px, 3.2vw, 33px)",
+                    fontWeight: 900,
+                    lineHeight: 1.15,
+                    letterSpacing: "-0.4px",
+                    color: "#ffffff",
+                  }}
+                >
+                  Reservá tu traslado en minutos
+                </h1>
+
+                <p
+                  style={{
+                    margin: "0 0 18px",
+                    fontSize: 14.5,
+                    color: "rgba(236, 253, 245, 0.88)",
+                    lineHeight: 1.55,
+                    maxWidth: 520,
+                  }}
+                >
+                  Consultá la programación de los próximos 15 días, revisá la ruta proyectada y solicitá lugar para vos o para un familiar.
+                </p>
+
+                {/* Pasos rápidos */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: 8,
+                    marginBottom: 18,
+                  }}
+                >
+                  {[
+                    { n: "1", t: "Filtrá destino y fecha" },
+                    { n: "2", t: "Elegí horario y vehículo" },
+                    { n: "3", t: "Confirmá para vos o familiar" },
+                  ].map((step) => (
+                    <span
+                      key={step.n}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        padding: "5px 10px",
+                        borderRadius: 10,
+                        background: "rgba(255, 255, 255, 0.1)",
+                        border: "1px solid rgba(255, 255, 255, 0.16)",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: "#f0fdf4",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 18,
+                          height: 18,
+                          borderRadius: "50%",
+                          background: "#d4e137",
+                          color: "#184e2c",
+                          fontSize: 11,
+                          fontWeight: 900,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        {step.n}
+                      </span>
+                      {step.t}
+                    </span>
+                  ))}
+                </div>
+
+                {/* Botones de acción rápida */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={abrirModalSolicitudEspecial}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "11px 18px",
+                      borderRadius: 12,
+                      border: "none",
+                      background: "#d4e137",
+                      color: "#143d23",
+                      fontSize: 13.5,
+                      fontWeight: 900,
+                      cursor: "pointer",
+                      boxShadow: "0 8px 20px rgba(0, 0, 0, 0.22)",
+                    }}
+                  >
+                    <span>+</span>
+                    <span>Solicitar traslado especial</span>
+                  </button>
+
+                  <Link
+                    href="/mis-turnos"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 7,
+                      padding: "11px 16px",
+                      borderRadius: 12,
+                      background: "rgba(255, 255, 255, 0.12)",
+                      border: "1px solid rgba(255, 255, 255, 0.28)",
+                      color: "#ffffff",
+                      fontSize: 13.5,
+                      fontWeight: 800,
+                      textDecoration: "none",
+                    }}
+                  >
+                    <span>Ver Mis Turnos</span>
+                    <span>→</span>
+                  </Link>
+                </div>
+              </div>
+
+              {/* Columna derecha: Panel en vivo de disponibilidad y próxima salida */}
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.09)",
+                  backdropFilter: "blur(8px)",
+                  borderRadius: 18,
+                  border: "1px solid rgba(255, 255, 255, 0.18)",
+                  padding: "16px 18px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                }}
+              >
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                    gap: 10,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      background: "rgba(15, 23, 42, 0.24)",
+                      border: "1px solid rgba(255, 255, 255, 0.12)",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: "rgba(236, 253, 245, 0.78)", fontWeight: 700 }}>
+                      Programados
+                    </div>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#ffffff", marginTop: 2 }}>
+                      {cargando ? "—" : viajesActivos.length}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      background: "rgba(15, 23, 42, 0.24)",
+                      border: "1px solid rgba(212, 225, 55, 0.35)",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: "#e9f37c", fontWeight: 700 }}>
+                      Abiertos (+72h)
+                    </div>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#d4e137", marginTop: 2 }}>
+                      {cargando ? "—" : viajesAbiertos72h.length}
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: "10px 12px",
+                      borderRadius: 12,
+                      background: "rgba(15, 23, 42, 0.24)",
+                      border: "1px solid rgba(255, 255, 255, 0.12)",
+                    }}
+                  >
+                    <div style={{ fontSize: 11, color: "rgba(236, 253, 245, 0.78)", fontWeight: 700 }}>
+                      Destinos
+                    </div>
+                    <div style={{ fontSize: 22, fontWeight: 900, color: "#ffffff", marginTop: 2 }}>
+                      {cargando ? "—" : destinosUnicos.length}
+                    </div>
+                  </div>
+                </div>
+
+                {proximaSalida ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDestinoFiltro(proximaSalida.destino);
+                      setFechaFiltro(proximaSalida.fecha || "");
+                      const el = document.getElementById("seccion-viajes-disponibles");
+                      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    style={{
+                      textAlign: "left",
+                      padding: "12px 14px",
+                      borderRadius: 13,
+                      background: "rgba(255, 255, 255, 0.95)",
+                      color: "#0f2d1b",
+                      border: "none",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 4,
+                      boxShadow: "0 8px 18px rgba(0, 0, 0, 0.15)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: 8,
+                        width: "100%",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 10.5,
+                          fontWeight: 900,
+                          color: "#15803d",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.4px",
+                        }}
+                      >
+                        Próxima salida habilitada
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 11.5,
+                          fontWeight: 800,
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          background: "#dcfce7",
+                          color: "#166534",
+                        }}
+                      >
+                        {proximaSalida.horaSalida} hs
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 900, color: "#143d23" }}>
+                      {proximaSalida.destino}
+                    </div>
+                    <div style={{ fontSize: 12, color: "#475569", fontWeight: 600 }}>
+                      {formatearFechaViaje(proximaSalida.fecha || hoyStr)} · Desde {proximaSalida.partida}
+                    </div>
+                  </button>
+                ) : (
+                  <div
+                    style={{
+                      padding: "12px 14px",
+                      borderRadius: 13,
+                      background: "rgba(255, 255, 255, 0.12)",
+                      fontSize: 12.5,
+                      color: "#ecfdf5",
+                      lineHeight: 1.45,
+                    }}
+                  >
+                    Si no encontrás un recorrido publicado, podés pedir un <strong>traslado especial a demanda</strong> y Administración lo coordina.
+                  </div>
+                )}
+
+                <div
+                  style={{
+                    fontSize: 11.5,
+                    color: "rgba(236, 253, 245, 0.85)",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontWeight: 600,
+                  }}
+                >
+                  <span>⏱</span>
+                  <span>Inscripción habilitada hasta 72 hs antes de cada salida programada.</span>
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {errorMsg && (
         <div
@@ -1632,83 +1984,156 @@ export default function TrasladosPage() {
           </div>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-          {/* PASO 1: FORMULARIO VERTICAL (UNO DEBAJO DEL OTRO) */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+          {/* PASO 1: BUSCADOR MODERNO COMPACTO CON CHIPS DE SERVICIO */}
           <section
             className="scroll-reveal"
             style={{
-              maxWidth: 680,
               width: "100%",
-              margin: "0 auto",
               background: "#ffffff",
-              borderRadius: 20,
-              border: "1px solid #dce8df",
-              padding: "26px 24px",
-              boxShadow: "0 8px 24px rgba(24, 78, 44, 0.05)",
+              borderRadius: 22,
+              border: "1px solid #d7e6dc",
+              padding: "22px 22px 20px",
+              boxShadow: "0 10px 28px rgba(24, 78, 44, 0.06)",
             }}
           >
-            <h2 style={{ margin: "0 0 18px", fontSize: 18, color: "#184e2c" }}>
-              1. ¿Qué traslado necesitás?
-            </h2>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                marginBottom: 14,
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#184e2c" }}>
+                  1. Filtrá tu traslado
+                </h2>
+                <p style={{ margin: "2px 0 0", fontSize: 13, color: "#64748b" }}>
+                  Elegí el motivo y filtrá por origen, destino, fecha u horario.
+                </p>
+              </div>
 
-            <div className="form-field">
-              <label className="form-label">¿Qué servicio o motivo tenés?</label>
-              <select
-                className="form-input"
-                value={servicioElegido}
-                onChange={(e) => setServicioElegido(e.target.value)}
-              >
-                <option value="">Seleccioná tu servicio...</option>
-                {SERVICIOS_DISPONIBLES.map((srv) => (
-                  <option key={srv} value={srv}>
-                    {srv}
-                  </option>
-                ))}
-              </select>
+              {(servicioElegido || partidaFiltro || destinoFiltro || fechaFiltro || horarioFiltro || soloHabilitados72h) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setServicioElegido("");
+                    setPartidaFiltro("");
+                    setDestinoFiltro("");
+                    setFechaFiltro("");
+                    setHorarioFiltro("");
+                    setSoloHabilitados72h(false);
+                  }}
+                  style={{
+                    padding: "7px 13px",
+                    borderRadius: 10,
+                    border: "1px solid #cbd5e1",
+                    background: "#f8fafc",
+                    color: "#334155",
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  ✕ Limpiar filtros
+                </button>
+              )}
             </div>
 
-            <div className="form-field">
-              <label className="form-label">¿Desde dónde salís? (Partida)</label>
-              <select
-                className="form-input"
-                value={partidaFiltro}
-                onChange={(e) => setPartidaFiltro(e.target.value)}
+            {/* Chips rápidos de motivo / servicio */}
+            <div style={{ marginBottom: 16 }}>
+              <div
+                style={{
+                  fontSize: 12,
+                  fontWeight: 800,
+                  color: "#475569",
+                  marginBottom: 8,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.35px",
+                }}
               >
-                <option value="">Todas las paradas de salida</option>
-                {partidasUnicas.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
+                Motivo del viaje {servicioElegido ? `· ${servicioElegido}` : ""}
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {SERVICIOS_DISPONIBLES.map((srv) => {
+                  const activo = servicioElegido === srv;
+                  return (
+                    <button
+                      key={srv}
+                      type="button"
+                      onClick={() => setServicioElegido(activo ? "" : srv)}
+                      style={{
+                        padding: "8px 14px",
+                        borderRadius: 999,
+                        border: activo ? "1.5px solid #184e2c" : "1px solid #cbd5e1",
+                        background: activo ? "#184e2c" : "#f8fafc",
+                        color: activo ? "#ffffff" : "#1e293b",
+                        fontSize: 13,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      {activo ? "✓ " : ""}
+                      {srv}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <div className="form-field">
-              <label className="form-label">¿Adónde tenés que ir? (Destino)</label>
-              <select
-                className="form-input"
-                value={destinoFiltro}
-                onChange={(e) => setDestinoFiltro(e.target.value)}
-              >
-                <option value="">Todos los destinos</option>
-                {destinosUnicos.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Grilla horizontal compacta de filtros */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: 12,
+                alignItems: "end",
+              }}
+            >
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label className="form-label">Partida</label>
+                <select
+                  className="form-input"
+                  value={partidaFiltro}
+                  onChange={(e) => setPartidaFiltro(e.target.value)}
+                >
+                  <option value="">Todas las salidas</option>
+                  {partidasUnicas.map((p) => (
+                    <option key={p} value={p}>
+                      {p}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-            <div className="form-field">
-              <label className="form-label">¿En qué fecha necesitás viajar? (próximos 15 días)</label>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label className="form-label">Destino</label>
+                <select
+                  className="form-input"
+                  value={destinoFiltro}
+                  onChange={(e) => setDestinoFiltro(e.target.value)}
+                >
+                  <option value="">Todos los destinos</option>
+                  {destinosUnicos.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label className="form-label">Fecha (próximos 15 días)</label>
                 <select
                   className="form-input"
                   value={fechaFiltro}
                   onChange={(e) => setFechaFiltro(e.target.value)}
-                  style={{ flex: "1 1 220px" }}
                 >
-                  <option value="">Todas las fechas (próximos 15 días · {fechasUnicas.length} días)</option>
+                  <option value="">Todas las fechas ({fechasUnicas.length} días)</option>
                   {fechasUnicas.map((f) => {
                     const cantDia = viajesActivos.filter((v) => (v.fecha || hoyStr) === f).length;
                     const todosCerrados = viajesActivos
@@ -1716,62 +2141,65 @@ export default function TrasladosPage() {
                       .every((v) => esViajeDentroDe72h(f, v.horaSalida));
                     return (
                       <option key={f} value={f}>
-                        {formatearFechaViaje(f)} ({cantDia} {cantDia === 1 ? "viaje" : "viajes"}
-                        {todosCerrados ? " · menos de 72 hs" : " · inscripción abierta"})
+                        {formatearFechaViaje(f)} ({cantDia}
+                        {todosCerrados ? " · <72h" : " · abierto"})
                       </option>
                     );
                   })}
                 </select>
-                <input
-                  type="date"
+              </div>
+
+              <div className="form-field" style={{ marginBottom: 0 }}>
+                <label className="form-label">Horario</label>
+                <select
                   className="form-input"
-                  min={hoyStr}
-                  max={limite15DiasStr}
-                  value={fechaFiltro}
-                  onChange={(e) => setFechaFiltro(e.target.value)}
-                  title="Elegir fecha exacta en el calendario"
-                  style={{ width: "auto", minWidth: 155, flex: "0 1 auto" }}
-                />
-                {fechaFiltro && (
-                  <button
-                    type="button"
-                    onClick={() => setFechaFiltro("")}
-                    style={{
-                      padding: "9px 12px",
-                      borderRadius: 10,
-                      border: "1px solid #cbd5e1",
-                      background: "#f8fafc",
-                      color: "#475569",
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    Ver todas
-                  </button>
-                )}
+                  value={horarioFiltro}
+                  onChange={(e) => setHorarioFiltro(e.target.value)}
+                >
+                  <option value="">Todos los horarios</option>
+                  {horariosUnicos.map((h) => (
+                    <option key={h} value={h}>
+                      {h} hs
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            <div className="form-field" style={{ marginBottom: 0 }}>
-              <label className="form-label">¿En qué horario necesitás viajar?</label>
-              <select
-                className="form-input"
-                value={horarioFiltro}
-                onChange={(e) => setHorarioFiltro(e.target.value)}
+            {/* Pie del buscador: filtro rápido 72h + botón ver resultados */}
+            <div
+              style={{
+                marginTop: 14,
+                paddingTop: 14,
+                borderTop: "1px solid #eef2f6",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <label
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  color: "#184e2c",
+                  cursor: "pointer",
+                  userSelect: "none",
+                }}
               >
-                <option value="">Todos los horarios disponibles</option>
-                {horariosUnicos.map((h) => (
-                  <option key={h} value={h}>
-                    {h} hs
-                  </option>
-                ))}
-              </select>
-            </div>
+                <input
+                  type="checkbox"
+                  checked={soloHabilitados72h}
+                  onChange={(e) => setSoloHabilitados72h(e.target.checked)}
+                  style={{ width: 16, height: 16, accentColor: "#184e2c" }}
+                />
+                <span>Mostrar solo viajes con inscripción abierta (+72 hs)</span>
+              </label>
 
-            {/* BOTÓN BUSCAR VIAJES */}
-            <div style={{ marginTop: 18 }}>
               <button
                 type="button"
                 className="btn-alive-primary"
@@ -1782,20 +2210,18 @@ export default function TrasladosPage() {
                   }
                 }}
                 style={{
-                  width: "100%",
-                  padding: "14px 20px",
-                  fontSize: 15,
+                  padding: "10px 20px",
+                  fontSize: 14,
                 }}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="11" cy="11" r="8"></circle>
                   <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                 </svg>
-                Buscar viajes ({viajesFiltrados.length} disponibles)
+                Ver viajes ({viajesFiltrados.length})
               </button>
             </div>
-
-            </section>
+          </section>
 
           {/* PASO 2: VIAJES DISPONIBLES EN GRID CON INFORMACIÓN IMPORTANTE MUY CLARA Y BOTÓN "VER RUTA PROYECTADA" */}
           <section id="seccion-viajes-disponibles" style={{ scrollMarginTop: 90 }}>
