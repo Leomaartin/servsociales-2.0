@@ -691,15 +691,12 @@ export default function PanelMedicoPage() {
 
   const turnoActualDia = mapaTurnosPorDia.get(diaSeleccionado);
   const feriadoActualDia = mapaFeriadosPorDia.get(diaSeleccionado);
-  const horasOcupadasDia = useMemo(() => {
-    const map = new Map<string, ReservaItem[]>();
-    for (const r of reservasDelDia) {
-      const lista = map.get(r.hora) || [];
-      lista.push(r);
-      map.set(r.hora, lista);
-    }
-    return map;
-  }, [reservasDelDia]);
+  const horasOcupadasDia = new Map<string, ReservaItem[]>();
+  for (const r of reservasDelDia) {
+    const lista = horasOcupadasDia.get(r.hora) || [];
+    lista.push(r);
+    horasOcupadasDia.set(r.hora, lista);
+  }
 
   return (
     <main
