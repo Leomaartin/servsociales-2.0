@@ -4,7 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
 import MapaGoogle from "../../components/mapa-google";
-import SelectorAreaGrande, { type AreaGestion } from "../../components/selector-area-grande";
+import ServicioIcono from "../../components/servicio-icono";
+import { type AreaGestion } from "../../components/selector-area-grande";
 import { formatearPuntoPartida } from "../../lib/geo-utils";
 import type {
   OrdenItem,
@@ -92,7 +93,13 @@ export default function MisTurnosPage() {
       createdAt?: string;
     }>
   >([]);
-  const [seccionActiva, setSeccionActiva] = useState<AreaGestion | null>(null);
+  const [seccionActiva, setSeccionActiva] = useState<AreaGestion>("TRASLADOS");
+  const [vistosNotif, setVistosNotif] = useState<{
+    traslados: Record<number, string>;
+    medicos: Record<number, string>;
+    ortopedico: Record<number, string>;
+  }>({ traslados: {}, medicos: {}, ortopedico: {} });
+  const inicializadoSeccionRef = React.useRef(false);
   const [especialidadTurnoActiva, setEspecialidadTurnoActiva] = useState<string>("TODAS");
   const [ordenMedicaModal, setOrdenMedicaModal] = useState<{
     tipo: string;
@@ -126,6 +133,17 @@ export default function MisTurnosPage() {
     try {
       const raw = localStorage.getItem("cez_turnos_rechazados_descartados");
       if (raw) setDescartadosRechazados(JSON.parse(raw));
+    } catch { }
+    try {
+      const rawVistos = localStorage.getItem("cez_mis_turnos_vistos_v1");
+      if (rawVistos) {
+        const parsed = JSON.parse(rawVistos);
+        setVistosNotif({
+          traslados: parsed?.traslados || {},
+          medicos: parsed?.medicos || {},
+          ortopedico: parsed?.ortopedico || {},
+        });
+      }
     } catch { }
   }, []);
 
@@ -284,97 +302,274 @@ export default function MisTurnosPage() {
           ? turnosRechazados
           : turnosPasados;
 
+  // Contadores de notificaciones pendientes de ver por sección (cuando hay un estado nuevo/resuelto sin abrir)
+  const notifTraslados = misOrdenes.filter(
+    (o) =>
+      (o.estado === "ACEPTADA" || o.estado === "RECHAZADA" || o.estado === "PENDIENTE") &&
+      vistosNotif.traslados[o.id] !== o.estado
+  ).length;
+  const notifMedicos = turnosMedicos.filter(
+    (t) =>
+      (t.estado === "EN_REVISION" ||
+        t.estado === "APROBADO" ||
+        t.estado === "CONFIRMADO" ||
+        t.estado === "RECHAZADO") &&
+      vistosNotif.medicos[t.id] !== t.estado
+  ).length;
+  const notifOrtopedico = solicitudesOrtopedicas.filter(
+    (s) =>
+      (s.estado === "EN_REVISION" ||
+        s.estado === "APROBADO" ||
+        s.estado === "ENTREGADO" ||
+        s.estado === "RECHAZADO") &&
+      vistosNotif.ortopedico[s.id] !== s.estado
+  ).length;
+
+  function marcarSeccionComoVista(sec: AreaGestion) {
+    setVistosNotif((prev) => {
+      const next = {
+        traslados: { ...prev.traslados },
+        medicos: { ...prev.medicos },
+        ortopedico: { ...prev.ortopedico },
+      };
+      if (sec === "TRASLADOS") {
+        misOrdenes.forEach((o) => {
+          next.traslados[o.id] = o.estado;
+        });
+      } else if (sec === "TURNOS") {
+        turnosMedicos.forEach((t) => {
+          next.medicos[t.id] = t.estado;
+        });
+      } else if (sec === "BANCO_ORTOPEDICO") {
+        solicitudesOrtopedicas.forEach((s) => {
+          next.ortopedico[s.id] = s.estado;
+        });
+      }
+      try {
+        localStorage.setItem("cez_mis_turnos_vistos_v1", JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+  }
+
+  function seleccionarSeccion(sec: AreaGestion) {
+    setSeccionActiva(sec);
+    marcarSeccionComoVista(sec);
+  }
+
+  // Al cargar por primera vez, elegir automáticamente la sección que tenga contenido si Traslados está vacío
+  useEffect(() => {
+    if (!cargando && usuario && !inicializadoSeccionRef.current) {
+      inicializadoSeccionRef.current = true;
+      if (misOrdenes.length > 0) {
+        setSeccionActiva("TRASLADOS");
+      } else if (turnosMedicos.length > 0) {
+        setSeccionActiva("TURNOS");
+      } else if (solicitudesOrtopedicas.length > 0) {
+        setSeccionActiva("BANCO_ORTOPEDICO");
+      } else {
+        setSeccionActiva("TRASLADOS");
+      }
+    }
+  }, [cargando, usuario, misOrdenes.length, turnosMedicos.length, solicitudesOrtopedicas.length]);
+
+  const SpinnerAmarillo = (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "inline-block",
+        width: 12,
+        height: 12,
+        borderRadius: "50%",
+        border: "2.2px solid #fde68a",
+        borderTopColor: "#d97706",
+        animation: "cezSpinYellow 0.85s linear infinite",
+        flexShrink: 0,
+      }}
+    />
+  );
+
+  const AnimacionRetiro = (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        fontSize: 13,
+        animation: "cezRetiroBounce 1.2s ease-in-out infinite",
+      }}
+    >
+      📦
+    </span>
+  );
+
   return (
     <main
-      style={{ maxWidth: 1080, margin: "0 auto", padding: "32px 18px 54px" }}
+      style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 18px 54px" }}
     >
-      {/* SELECTOR EN GRANDE AL ENTRAR A MIS TURNOS */}
-      {usuario && seccionActiva === null && (
-        <SelectorAreaGrande
-          titulo="Mis Turnos y Gestiones"
-          subtitulo="Elegí qué sección querés consultar."
-          incluirSepelio={false}
-          onSelect={(area) => setSeccionActiva(area)}
-          contadores={{
-            traslados: ordenes.length,
-            turnos: turnosMedicos.length,
-            bancoOrtopedico: solicitudesOrtopedicas.length,
-          }}
-          descripciones={{
-            traslados: "Consultá tus traslados confirmados, pendientes y recorridos programados.",
-            turnos: "Revisá el estado de tus turnos médicos y las órdenes enviadas.",
-            bancoOrtopedico: "Seguí tus solicitudes de préstamo ortopédico, entregas y fechas de devolución.",
-          }}
-        />
-      )}
+      <style>{`
+        @keyframes cezSpinYellow {
+          to { transform: rotate(360deg); }
+        }
+        @keyframes cezRetiroBounce {
+          0%, 100% { transform: translateY(0) scale(1); }
+          50% { transform: translateY(-2.5px) scale(1.14); }
+        }
+      `}</style>
 
-      {/* BARRA SUPERIOR CUANDO YA SE ELIGIÓ UNA SECCIÓN */}
-      {usuario && seccionActiva !== null && (
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 22,
-            padding: "14px 18px",
-            borderRadius: 18,
-            background: "#ffffff",
-            border: "1px solid #dce6df",
-            boxShadow: "0 6px 18px rgba(15, 45, 58, 0.04)",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setSeccionActiva(null)}
+      {/* SELECTOR SENCILLO DE 3 SECCIONES CON CIRCULITO DE NOTIFICACIONES */}
+      {usuario && (
+        <section style={{ marginBottom: 24 }}>
+          <div style={{ marginBottom: 14 }}>
+            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, color: "#0f172a" }}>
+              Mis Turnos
+            </h1>
+            <p style={{ margin: "3px 0 0", fontSize: 13.5, color: "#64748b" }}>
+              Elegí el apartado para ver el estado de tus solicitudes.
+            </p>
+          </div>
+
+          <div
             style={{
-              padding: "7px 14px",
-              borderRadius: 999,
-              border: "1px solid #cbd5e1",
-              background: "#f8fafc",
-              color: "#1e293b",
-              fontWeight: 800,
-              fontSize: 13,
-              cursor: "pointer",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+              gap: 12,
             }}
           >
-            ← Volver a elegir sección
-          </button>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {[
-              { key: "TRASLADOS" as const, label: `Traslados (${ordenes.length})`, accent: "#3679A8" },
-              { key: "TURNOS" as const, label: `Turnos Médicos (${turnosMedicos.length})`, accent: "#4C738F" },
+              {
+                key: "TRASLADOS" as const,
+                label: "Traslados",
+                count: misOrdenes.length,
+                notif: notifTraslados,
+                iconKey: "traslados" as const,
+                accent: "#1e7e45",
+                soft: "#f0fdf4",
+                border: "#bbf7d0",
+                ink: "#166534",
+                fillMid: "#4ade80",
+                fillSoft: "#dcfce7",
+              },
+              {
+                key: "TURNOS" as const,
+                label: "Turnos Médicos",
+                count: turnosMedicos.length,
+                notif: notifMedicos,
+                iconKey: "turnos-calendario" as const,
+                accent: "#3b82f6",
+                soft: "#eff6ff",
+                border: "#bfdbfe",
+                ink: "#1e3a8a",
+                fillMid: "#60a5fa",
+                fillSoft: "#dbeafe",
+              },
               {
                 key: "BANCO_ORTOPEDICO" as const,
-                label: `Banco Ortopédico (${solicitudesOrtopedicas.length})`,
-                accent: "#596A83",
+                label: "Banco Ortopédico",
+                count: solicitudesOrtopedicas.length,
+                notif: notifOrtopedico,
+                iconKey: "banco-ortopedico" as const,
+                accent: "#0d9488",
+                soft: "#f0fdfa",
+                border: "#99f6e4",
+                ink: "#115e59",
+                fillMid: "#2dd4bf",
+                fillSoft: "#ccfbf1",
               },
-            ].map((tab) => {
-              const active = seccionActiva === tab.key;
+            ].map((sec) => {
+              const active = seccionActiva === sec.key;
               return (
                 <button
-                  key={tab.key}
+                  key={sec.key}
                   type="button"
-                  onClick={() => setSeccionActiva(tab.key)}
+                  onClick={() => seleccionarSeccion(sec.key)}
                   style={{
-                    padding: "8px 16px",
-                    borderRadius: 999,
-                    border: active ? `1.5px solid ${tab.accent}` : "1px solid #cbd5e1",
-                    background: active ? tab.accent : "#f8fafc",
-                    color: active ? "#ffffff" : "#1e293b",
-                    fontWeight: 800,
-                    fontSize: 13.5,
+                    position: "relative",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12,
+                    padding: "14px 16px",
+                    borderRadius: 16,
+                    background: active ? sec.soft : "#ffffff",
+                    border: active ? `2px solid ${sec.accent}` : "1px solid #e2e8f0",
+                    boxShadow: active
+                      ? "0 8px 20px rgba(15, 23, 42, 0.08)"
+                      : "0 2px 8px rgba(15, 23, 42, 0.03)",
                     cursor: "pointer",
-                    transition: "all 0.2s ease",
+                    textAlign: "left",
+                    transition: "all 0.16s ease",
                   }}
                 >
-                  {tab.label}
+                  {/* Circulito arriba con la cantidad de notificaciones pendientes a ver */}
+                  {sec.notif > 0 && (
+                    <span
+                      title={`${sec.notif} ${sec.notif === 1 ? "novedad pendiente" : "novedades pendientes"}`}
+                      style={{
+                        position: "absolute",
+                        top: -8,
+                        right: -8,
+                        minWidth: 24,
+                        height: 24,
+                        padding: "0 6px",
+                        borderRadius: 999,
+                        background: "#ef4444",
+                        color: "#ffffff",
+                        fontSize: 12,
+                        fontWeight: 900,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        boxShadow: "0 4px 10px rgba(239, 68, 68, 0.4)",
+                        border: "2px solid #ffffff",
+                      }}
+                    >
+                      {sec.notif}
+                    </span>
+                  )}
+
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 12,
+                      background: active ? "#ffffff" : sec.soft,
+                      border: `1px solid ${sec.border}`,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <ServicioIcono
+                      iconKey={sec.iconKey}
+                      ink={sec.ink}
+                      fillMid={sec.fillMid}
+                      fillSoft={sec.fillSoft}
+                      size={30}
+                    />
+                  </div>
+
+                  <div style={{ minWidth: 0 }}>
+                    <div
+                      style={{
+                        fontSize: 15,
+                        fontWeight: 800,
+                        color: active ? sec.ink : "#0f172a",
+                        lineHeight: 1.2,
+                      }}
+                    >
+                      {sec.label}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: "#64748b", fontWeight: 600, marginTop: 2 }}>
+                      {sec.count} {sec.count === 1 ? "solicitud" : "solicitudes"}
+                    </div>
+                  </div>
                 </button>
               );
             })}
           </div>
-        </div>
+        </section>
       )}
 
       {/* SECCIÓN BANCO ORTOPÉDICO EN MIS TURNOS */}
@@ -461,7 +656,10 @@ export default function MisTurnosPage() {
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 6 }}>
                       <span
                         style={{
-                          padding: "3px 10px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "4px 11px",
                           borderRadius: 999,
                           background: b.bg,
                           color: b.color,
@@ -469,7 +667,9 @@ export default function MisTurnosPage() {
                           fontWeight: 900,
                         }}
                       >
-                        {b.txt}
+                        {s.estado === "EN_REVISION" && SpinnerAmarillo}
+                        {s.estado === "APROBADO" && AnimacionRetiro}
+                        <span>{b.txt}</span>
                       </span>
                       <span style={{ fontSize: 12, fontWeight: 800, color: "#475569" }}>
                         Solicitud #{s.id}
@@ -587,18 +787,26 @@ export default function MisTurnosPage() {
       {/* SECCIÓN 2: MIS TURNOS MÉDICOS */}
       {usuario && seccionActiva === "TURNOS" && (() => {
         const especialidadesMisTurnos = [
-          { key: "Enfermeria", label: "Enfermería", accent: "#6FA395", deep: "#4B7A6E", soft: "#EAF3F0" },
-          { key: "Oftalmologia", label: "Oftalmología", accent: "#6F9AB8", deep: "#4C738F", soft: "#ECF2F7" },
-          { key: "Nutricion", label: "Nutrición", accent: "#8FA86C", deep: "#657B48", soft: "#F1F5EA" },
-          { key: "Kinesiología", label: "Kinesiología", accent: "#6BA3A1", deep: "#487B79", soft: "#EAF4F4" },
-          { key: "Psicologia", label: "Psicología", accent: "#9B83AE", deep: "#725C85", soft: "#F3EFF7" },
-          { key: "Fonoaudiología", label: "Fonoaudiología", accent: "#C7986E", deep: "#9C714A", soft: "#F8F2EB" },
-          { key: "Odontología", label: "Odontología", accent: "#74A4C0", deep: "#4E7C98", soft: "#EDF4F8" },
+          { key: "Enfermeria", label: "Enfermería", accent: "#6FA395", deep: "#4B7A6E", soft: "#EAF3F0", border: "#CFE2DC" },
+          { key: "Oftalmologia", label: "Oftalmología", accent: "#6F9AB8", deep: "#4C738F", soft: "#ECF2F7", border: "#CEE0EC" },
+          { key: "Nutricion", label: "Nutrición", accent: "#8FA86C", deep: "#657B48", soft: "#F1F5EA", border: "#D7E2C6" },
+          { key: "Kinesiología", label: "Kinesiología", accent: "#6BA3A1", deep: "#487B79", soft: "#EAF4F4", border: "#CDE2E1" },
+          { key: "Psicologia", label: "Psicología", accent: "#9B83AE", deep: "#725C85", soft: "#F3EFF7", border: "#DDD2E7" },
+          { key: "Fonoaudiología", label: "Fonoaudiología", accent: "#C7986E", deep: "#9C714A", soft: "#F8F2EB", border: "#E8D7C5" },
+          { key: "Odontología", label: "Odontología", accent: "#74A4C0", deep: "#4E7C98", soft: "#EDF4F8", border: "#CFE2EE" },
         ];
+        const especialidadesConTurnos = especialidadesMisTurnos.filter((esp) =>
+          turnosMedicos.some((t) => t.tipo === esp.key)
+        );
+        const filtroEspEfectivo =
+          especialidadTurnoActiva !== "TODAS" &&
+          especialidadesConTurnos.some((e) => e.key === especialidadTurnoActiva)
+            ? especialidadTurnoActiva
+            : "TODAS";
         const turnosFiltradosEsp =
-          especialidadTurnoActiva === "TODAS"
+          filtroEspEfectivo === "TODAS"
             ? turnosMedicos
-            : turnosMedicos.filter((t) => t.tipo === especialidadTurnoActiva);
+            : turnosMedicos.filter((t) => t.tipo === filtroEspEfectivo);
 
         return (
         <section
@@ -616,7 +824,7 @@ export default function MisTurnosPage() {
                 Mis Turnos Médicos
               </h1>
               <p style={{ margin: 0, fontSize: 13.5, color: "#475569" }}>
-                Seguí el estado de revisión de tus órdenes médicas y turnos confirmados por especialidad.
+                Seguí el estado de revisión de tus órdenes médicas y turnos confirmados.
               </p>
             </div>
             <Link
@@ -635,58 +843,64 @@ export default function MisTurnosPage() {
             </Link>
           </div>
 
-          {/* PESTAÑAS POR ESPECIALIDAD */}
-          <div
-            style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 8,
-              marginBottom: 18,
-              paddingBottom: 14,
-              borderBottom: "1px solid #e2e8f0",
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setEspecialidadTurnoActiva("TODAS")}
+          {/* PESTAÑAS SOLO PARA ESPECIALIDADES CON TURNOS SOLICITADOS */}
+          {especialidadesConTurnos.length > 0 && (
+            <div
               style={{
-                padding: "8px 14px",
-                borderRadius: 12,
-                border: especialidadTurnoActiva === "TODAS" ? "1.5px solid #233E52" : "1px solid #cbd5e1",
-                background: especialidadTurnoActiva === "TODAS" ? "#233E52" : "#ffffff",
-                color: especialidadTurnoActiva === "TODAS" ? "#ffffff" : "#334155",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 8,
+                marginBottom: 18,
+                paddingBottom: 14,
+                borderBottom: "1px solid #e2e8f0",
               }}
             >
-              Todas ({turnosMedicos.length})
-            </button>
-
-            {especialidadesMisTurnos.map((esp) => {
-              const active = especialidadTurnoActiva === esp.key;
-              const cant = turnosMedicos.filter((t) => t.tipo === esp.key).length;
-              return (
+              {especialidadesConTurnos.length > 1 && (
                 <button
-                  key={esp.key}
                   type="button"
-                  onClick={() => setEspecialidadTurnoActiva(esp.key)}
+                  onClick={() => setEspecialidadTurnoActiva("TODAS")}
                   style={{
                     padding: "8px 14px",
                     borderRadius: 12,
-                    border: active ? `1.5px solid ${esp.deep}` : "1px solid #cbd5e1",
-                    background: active ? esp.accent : esp.soft,
-                    color: active ? "#ffffff" : esp.deep,
+                    border: filtroEspEfectivo === "TODAS" ? "1.5px solid #233E52" : "1px solid #cbd5e1",
+                    background: filtroEspEfectivo === "TODAS" ? "#233E52" : "#ffffff",
+                    color: filtroEspEfectivo === "TODAS" ? "#ffffff" : "#334155",
                     fontWeight: 800,
                     fontSize: 13,
                     cursor: "pointer",
                   }}
                 >
-                  {esp.label} ({cant})
+                  Todas ({turnosMedicos.length})
                 </button>
-              );
-            })}
-          </div>
+              )}
+
+              {especialidadesConTurnos.map((esp) => {
+                const active =
+                  filtroEspEfectivo === esp.key ||
+                  (especialidadesConTurnos.length === 1 && filtroEspEfectivo === "TODAS");
+                const cant = turnosMedicos.filter((t) => t.tipo === esp.key).length;
+                return (
+                  <button
+                    key={esp.key}
+                    type="button"
+                    onClick={() => setEspecialidadTurnoActiva(esp.key)}
+                    style={{
+                      padding: "8px 14px",
+                      borderRadius: 12,
+                      border: active ? `1.5px solid ${esp.deep}` : `1px solid ${esp.border}`,
+                      background: active ? esp.accent : esp.soft,
+                      color: active ? "#ffffff" : esp.deep,
+                      fontWeight: 800,
+                      fontSize: 13,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {esp.label} ({cant})
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {turnosFiltradosEsp.length === 0 ? (
             <div
@@ -700,9 +914,7 @@ export default function MisTurnosPage() {
                 fontSize: 14,
               }}
             >
-              {especialidadTurnoActiva === "TODAS"
-                ? "Todavía no solicitaste ningún turno médico."
-                : `No tenés turnos registrados en ${especialidadTurnoActiva}.`}
+              Todavía no solicitaste ningún turno médico.
             </div>
           ) : (
             <div style={{ display: "grid", gap: 12 }}>
@@ -712,27 +924,39 @@ export default function MisTurnosPage() {
                 const badgeBg = esRev ? "#FEF3C7" : esAprob ? "#DCFCE7" : "#FEE2E2";
                 const badgeColor = esRev ? "#92400E" : esAprob ? "#166534" : "#991B1B";
                 const badgeText = esRev ? "EN REVISIÓN" : esAprob ? "APROBADO" : "RECHAZADO";
+                const espPal = especialidadesMisTurnos.find((e) => e.key === tm.tipo) || {
+                  label: tm.tipo,
+                  accent: "#6F9AB8",
+                  deep: "#4C738F",
+                  soft: "#ECF2F7",
+                  border: "#CEE0EC",
+                };
 
                 return (
                   <div
                     key={tm.id}
                     style={{
-                      padding: "16px 18px",
-                      borderRadius: 16,
-                      background: "#f8fafc",
-                      border: "1px solid #e2e8f0",
+                      padding: "18px 20px",
+                      borderRadius: 18,
+                      background: `linear-gradient(135deg, #ffffff 0%, ${espPal.soft} 100%)`,
+                      border: `1.5px solid ${espPal.border}`,
+                      borderLeft: `5px solid ${espPal.accent}`,
                       display: "flex",
                       flexWrap: "wrap",
                       alignItems: "center",
                       justifyContent: "space-between",
                       gap: 12,
+                      boxShadow: "0 4px 14px rgba(15, 23, 42, 0.04)",
                     }}
                   >
                     <div>
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 6 }}>
                         <span
                           style={{
-                            padding: "3px 10px",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            padding: "4px 11px",
                             borderRadius: 999,
                             background: badgeBg,
                             color: badgeColor,
@@ -740,19 +964,21 @@ export default function MisTurnosPage() {
                             fontWeight: 900,
                           }}
                         >
-                          {badgeText}
+                          {esRev && SpinnerAmarillo}
+                          <span>{badgeText}</span>
                         </span>
                         <span
                           style={{
                             padding: "3px 10px",
                             borderRadius: 999,
-                            background: "#ECF2F7",
-                            color: "#233E52",
+                            background: "#ffffff",
+                            border: `1px solid ${espPal.border}`,
+                            color: espPal.deep,
                             fontSize: 11.5,
                             fontWeight: 800,
                           }}
                         >
-                          {tm.tipo}
+                          {espPal.label}
                         </span>
                         {tm.esParaFamiliar && (
                           <span
@@ -1085,116 +1311,6 @@ export default function MisTurnosPage() {
         </section>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
-          {/* Tarjeta del usuario logueado con Google */}
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: 18,
-              border: "1px solid #dce8df",
-              padding: "16px 20px",
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 12,
-              boxShadow: "0 6px 18px rgba(24, 78, 44, 0.04)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              {usuario.foto ? (
-                <img
-                  src={usuario.foto}
-                  alt={usuario.nombre}
-                  width={44}
-                  height={44}
-                  style={{
-                    borderRadius: "50%",
-                    objectFit: "cover",
-                    border: "2px solid #76a035",
-                  }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: "50%",
-                    background: "#184e2c",
-                    color: "#d4e137",
-                    fontWeight: 800,
-                    fontSize: 18,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {usuario.nombre.charAt(0).toUpperCase()}
-                </div>
-              )}
-              <div>
-                <strong
-                  style={{ display: "block", fontSize: 16, color: "#184e2c" }}
-                >
-                  {usuario.nombre}
-                </strong>
-                <span style={{ fontSize: 13, color: "#527961" }}>
-                  Cuenta de Google vinculada: <strong>{usuario.gmail}</strong>
-                </span>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <span
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "#dcfce7",
-                  color: "#166534",
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                ✅ Confirmados: {turnosConfirmados.length}
-              </span>
-              <span
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "#fef9c3",
-                  color: "#854d0e",
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                ⏳ En evaluación: {turnosPendientes.length}
-              </span>
-              <span
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "#fee2e2",
-                  color: "#991b1b",
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                ❌ No confirmados: {turnosRechazados.length}
-              </span>
-              <span
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: 999,
-                  background: "#e2e8f0",
-                  color: "#334155",
-                  fontSize: 12,
-                  fontWeight: 800,
-                }}
-              >
-                🕓 Ya pasaron: {turnosPasados.length}
-              </span>
-            </div>
-          </div>
-
           {/* BANNER DE NOTIFICACIÓN DE NAVEGADOR (OPT-IN) */}
           {typeof window !== "undefined" &&
             "Notification" in window &&
@@ -1760,6 +1876,9 @@ export default function MisTurnosPage() {
 
                         <span
                           style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
                             padding: "4px 10px",
                             borderRadius: 999,
                             fontSize: 11,
@@ -1780,13 +1899,16 @@ export default function MisTurnosPage() {
                                   : "#854d0e",
                           }}
                         >
-                          {pasado
-                            ? "YA PASÓ"
-                            : orden.estado === "ACEPTADA"
-                              ? "CONFIRMADO"
-                              : orden.estado === "RECHAZADA"
-                                ? "RECHAZADO"
-                                : "PENDIENTE DE CONFIRMACIÓN"}
+                          {!pasado && orden.estado === "PENDIENTE" && SpinnerAmarillo}
+                          <span>
+                            {pasado
+                              ? "YA PASÓ"
+                              : orden.estado === "ACEPTADA"
+                                ? "CONFIRMADO"
+                                : orden.estado === "RECHAZADA"
+                                  ? "RECHAZADO"
+                                  : "PENDIENTE DE CONFIRMACIÓN"}
+                          </span>
                         </span>
                       </div>
 
