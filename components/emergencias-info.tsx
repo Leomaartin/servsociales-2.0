@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import PasoAPasoDesplegable from "./paso-a-paso-desplegable";
 
 export default function EmergenciasInfo() {
   return (
@@ -157,71 +158,33 @@ export default function EmergenciasInfo() {
         </div>
       </div>
 
-      {/* CÓMO SOLICITAR EL MÓVIL */}
-      <section
-        style={{
-          background: "#ffffff",
-          borderRadius: 20,
-          border: "1px solid #e2e8f0",
-          padding: "22px 24px",
-        }}
-      >
-        <h3 style={{ margin: "0 0 12px", fontSize: 16.5, fontWeight: 900, color: "#1e293b" }}>
-          ¿Cómo funciona al llamar?
-        </h3>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-            gap: 14,
-          }}
-        >
-          {[
-            {
-              n: "1",
-              t: "Solicitá el móvil por teléfono",
-              d: "Comunicate con Semzar (Zárate) o Cospli (Lima).",
-            },
-            {
-              n: "2",
-              t: "Respondé al radioperador",
-              d: "Indicá domicilio exacto, referencias y los síntomas principales del paciente.",
-            },
-            {
-              n: "3",
-              t: "Asignación del móvil",
-              d: "El radioperador determina el código según la complejidad y despacha la unidad correspondiente.",
-            },
-          ].map((s) => (
-            <div key={s.n} style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  background: "#fef2f2",
-                  border: "1px solid #fecaca",
-                  color: "#b91c1c",
-                  fontSize: 13,
-                  fontWeight: 900,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                {s.n}
-              </span>
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 800, color: "#0f172a" }}>{s.t}</div>
-                <div style={{ fontSize: 12.5, color: "#475569", lineHeight: 1.45, marginTop: 2 }}>
-                  {s.d}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* CÓMO SOLICITAR EL MÓVIL (DESPLEGABLE) */}
+      <PasoAPasoDesplegable
+        tituloBoton="¿Cómo solicitar el móvil de emergencias?"
+        subtitulo="Qué hacer y qué datos indicar al llamar"
+        accent="#c47a75"
+        deep="#9b5550"
+        soft="#f8eeed"
+        border="#ead0ce"
+        marginBottom={0}
+        pasos={[
+          {
+            num: "1",
+            titulo: "Solicitá el móvil por teléfono",
+            desc: "Comunicate con Semzar (Zárate: 3487-430911) o Cospli (Lima).",
+          },
+          {
+            num: "2",
+            titulo: "Respondé al radioperador",
+            desc: "Indicá domicilio exacto, referencias y los síntomas principales del paciente.",
+          },
+          {
+            num: "3",
+            titulo: "Asignación del móvil",
+            desc: "El radioperador determina el código según la complejidad y despacha la unidad correspondiente.",
+          },
+        ]}
+      />
     </div>
   );
 }

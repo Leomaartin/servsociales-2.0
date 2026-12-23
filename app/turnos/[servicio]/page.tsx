@@ -8,6 +8,7 @@ import SepelioInfo from "../../../components/sepelio-info";
 import EmergenciasInfo from "../../../components/emergencias-info";
 import PrestadorServicioStrip, { type PrestadorItem } from "../../../components/prestador-servicio-strip";
 import SedeUbicacionGaleria from "../../../components/sede-ubicacion-galeria";
+import PasoAPasoDesplegable from "../../../components/paso-a-paso-desplegable";
 import { obtenerServicioPorSlug } from "../../../lib/servicios";
 
 interface TurnoServicioPageProps {
@@ -271,6 +272,37 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
           if (tipoMedicoActual) {
             return (
               <>
+                <PasoAPasoDesplegable
+                  tituloBoton="¿Cómo sacar mi turno?"
+                  subtitulo={`Guía rápida en 4 pasos para reservar en ${servicio.nombre}`}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                  marginBottom={16}
+                  pasos={[
+                    {
+                      num: "1",
+                      titulo: "Elegí profesional y día",
+                      desc: "Seleccioná el profesional y un día habilitado en el calendario.",
+                    },
+                    {
+                      num: "2",
+                      titulo: "Seleccioná el horario",
+                      desc: "Tocá el horario disponible que mejor te quede.",
+                    },
+                    {
+                      num: "3",
+                      titulo: "Datos y orden médica",
+                      desc: "Completá tus datos (o los de un familiar) y adjuntá la foto de la orden médica.",
+                    },
+                    {
+                      num: "4",
+                      titulo: "Revisión y aviso",
+                      desc: "Administración revisa tu solicitud y te avisamos apenas se apruebe.",
+                    },
+                  ]}
+                />
                 {infoPrestador && (
                   <PrestadorServicioStrip
                     descripcion={infoPrestador.descripcion}

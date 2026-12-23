@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import LoaderEspera from "./loader-espera";
 import ModalEstadoSolicitud, { type SolicitudEnviadaInfo } from "./modal-estado-solicitud";
+import PasoAPasoDesplegable from "./paso-a-paso-desplegable";
 
 interface ElementoCatalogo {
   id: number;
@@ -220,7 +221,7 @@ export default function BancoOrtopedicoCliente() {
           const prev = JSON.parse(localStorage.getItem(key) || "{}");
           prev[data.solicitud.id] = data.solicitud.estado || "EN_REVISION";
           localStorage.setItem(key, JSON.stringify(prev));
-        } catch {}
+        } catch { }
       }
 
       setModalExito({
@@ -391,57 +392,22 @@ export default function BancoOrtopedicoCliente() {
         </div>
       </div>
 
-      {/* 2. LÍNEA DE TIEMPO LIMPIA (SIN TARJETAS ENCAJONADAS) */}
-      <div
-        style={{
-          background: "linear-gradient(90deg, #f8fafc 0%, #f0f9ff 50%, #f8fafc 100%)",
-          borderRadius: 18,
-          border: "1px solid #e2e8f0",
-          padding: "18px 22px",
-        }}
-      >
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-            gap: 18,
-          }}
-        >
-          {[
-            { n: "1", t: "Elegís el elemento", d: "Revisás qué hay disponible en la lista." },
-            { n: "2", t: "Subís la orden médica", d: "Cargás foto o PDF y los datos del paciente." },
-            { n: "3", t: "Te confirmamos", d: "Administración revisa y te avisa cuándo retirar." },
-            { n: "4", t: "Retiro y devolución", d: "Retirás por sede y devolvés al terminar el uso." },
-          ].map((s, idx) => (
-            <div key={s.n} style={{ display: "flex", alignItems: "flex-start", gap: 11 }}>
-              <span
-                style={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "50%",
-                  background: ["#2563eb", "#0d9488", "#7c3aed", "#d97706"][idx],
-                  color: "#ffffff",
-                  fontSize: 13,
-                  fontWeight: 900,
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                  marginTop: 1,
-                }}
-              >
-                {s.n}
-              </span>
-              <div>
-                <div style={{ fontSize: 13.5, fontWeight: 800, color: "#0f172a" }}>{s.t}</div>
-                <div style={{ fontSize: 12.5, color: "#64748b", lineHeight: 1.45, marginTop: 2 }}>
-                  {s.d}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {/* 2. PASO A PASO DESPLEGABLE */}
+      <PasoAPasoDesplegable
+        tituloBoton="¿Cómo solicitar un elemento ortopédico?"
+        subtitulo="Guía rápida para pedir y devolver un préstamo"
+        accent="#0d9488"
+        deep="#0f766e"
+        soft="#f0fdfa"
+        border="#99f6e4"
+        marginBottom={0}
+        pasos={[
+          { num: "1", titulo: "Elegís el elemento", desc: "Revisás qué hay disponible en la lista y tocás Solicitar." },
+          { num: "2", titulo: "Subís la orden médica", desc: "Cargás foto o PDF y tus datos (o los de un familiar)." },
+          { num: "3", titulo: "Te confirmamos", desc: "Administración revisa y te avisa cuándo pasar a retirar." },
+          { num: "4", titulo: "Retiro y devolución", desc: "Retirás por sede y devolvés el elemento al finalizar el uso." },
+        ]}
+      />
 
       {/* 3. LISTADO EDITORIAL ILUSTRADO DE ELEMENTOS (NO ESTILO CARDS DE TIENDA) */}
       <section

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import PasoAPasoDesplegable from "./paso-a-paso-desplegable";
 
 const TELEFONOS = [
   { label: "03487 – 424378", href: "tel:+543487424378" },
@@ -13,6 +14,33 @@ const MAPS_URL =
 export default function SepelioInfo() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      <PasoAPasoDesplegable
+        tituloBoton="¿Cómo gestionar el servicio de sepelio?"
+        subtitulo="Pasos simples y documentación a tener a mano"
+        accent="#7c828d"
+        deep="#575d67"
+        soft="#eff0f2"
+        border="#d3d6dc"
+        marginBottom={0}
+        pasos={[
+          {
+            num: "1",
+            titulo: "Comunicarse con la cochería",
+            desc: "Llamá directamente a Cochería Fagnani, Guglielmi y Cía. (no requiere turno online).",
+          },
+          {
+            num: "2",
+            titulo: "Presentar documentación",
+            desc: "Tené a mano el DNI y el N° de asociado de la Cooperativa (CEZ).",
+          },
+          {
+            num: "3",
+            titulo: "Coordinación integral",
+            desc: "El prestador gestiona el velatorio, ataúd y derechos de cementerio (Zárate y Lima).",
+          },
+        ]}
+      />
+
       {/* BLOQUE PRINCIPAL: CONTACTO DIRECTO CON EL PRESTADOR */}
       <section
         style={{

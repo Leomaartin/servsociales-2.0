@@ -7,6 +7,7 @@ import MapaTrayecto, { CENTRO_ZARATE } from "../../components/mapa-trayecto";
 import MapaGoogle from "../../components/mapa-google";
 import MapaSelectorDomicilio from "../../components/mapa-selector-domicilio";
 import ModalEstadoSolicitud, { type SolicitudEnviadaInfo } from "../../components/modal-estado-solicitud";
+import PasoAPasoDesplegable from "../../components/paso-a-paso-desplegable";
 import { esSalidaADomicilio, formatearPuntoPartida } from "../../lib/geo-utils";
 import type {
   TransporteItem,
@@ -747,180 +748,40 @@ export default function TrasladosPage() {
         </Link>
       </div>
 
-      {/* PASO A PASO CLARO Y MODERNO */}
-      <section
-        style={{
-          position: "relative",
-          overflow: "hidden",
-          borderRadius: 24,
-          background: "linear-gradient(145deg, #ffffff 0%, #f4f8ff 55%, #f5f3ff 100%)",
-          border: "1.5px solid #dbeafe",
-          padding: "24px 24px 22px",
-          marginBottom: 28,
-          boxShadow: "0 14px 34px -14px rgba(37, 99, 235, 0.14), 0 4px 14px rgba(15, 23, 42, 0.04)",
-        }}
-      >
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 5,
-            background: "linear-gradient(90deg, #2563eb 0%, #0d9488 36%, #7c3aed 72%, #f59e0b 100%)",
-          }}
-        />
-
-        <div style={{ textAlign: "center", marginBottom: 18 }}>
-          <h1
-            style={{
-              margin: "0 0 4px",
-              fontSize: "clamp(20px, 2.6vw, 25px)",
-              fontWeight: 900,
-              color: "#0f172a",
-              letterSpacing: "-0.3px",
-            }}
-          >
-            ¿Cómo reservar tu traslado? Paso a paso
-          </h1>
-          <p style={{ margin: 0, fontSize: 13.5, color: "#475569", fontWeight: 500 }}>
-            Seguí estos 4 pasos simples para pedir tu lugar (con al menos 72 hs de anticipación).
-          </p>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-            gap: 12,
-          }}
-        >
-          {[
+      {/* BOTÓN DESPLEGABLE: ¿CÓMO AGENDAR MI VIAJE? */}
+      <div style={{ maxWidth: 680, margin: "0 auto" }}>
+        <PasoAPasoDesplegable
+          tituloBoton="¿Cómo agendar mi viaje?"
+          subtitulo="Guía rápida en 4 pasos (con al menos 72 hs de anticipación)"
+          accent="#1e7e45"
+          deep="#166534"
+          soft="#f0fdf4"
+          border="#bbf7d0"
+          marginBottom={20}
+          pasos={[
             {
               num: "1",
               titulo: "Buscá tu viaje",
               desc: "Elegí el motivo, desde dónde salís, tu destino y la fecha.",
-              color: "#2563eb",
-              bg: "#eff6ff",
-              border: "#bfdbfe",
-              icon: (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="11" cy="11" r="8" />
-                  <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                </svg>
-              ),
             },
             {
               num: "2",
               titulo: "Elegí horario",
-              desc: "Seleccioná el viaje disponible que te quede cómodo.",
-              color: "#0d9488",
-              bg: "#f0fdfa",
-              border: "#99f6e4",
-              icon: (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <circle cx="12" cy="12" r="10" />
-                  <polyline points="12 6 12 12 16 14" />
-                </svg>
-              ),
+              desc: "Seleccioná el viaje disponible que te quede cómodo y revisá la ruta.",
             },
             {
               num: "3",
               titulo: "Completá los datos",
               desc: "Cargá tus datos (o los de un familiar) y enviá la solicitud.",
-              color: "#7c3aed",
-              bg: "#f5f3ff",
-              border: "#ddd6fe",
-              icon: (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                  <circle cx="9" cy="7" r="4" />
-                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                </svg>
-              ),
             },
             {
               num: "4",
               titulo: "Esperá confirmación",
-              desc: "Queda en revisión y te avisamos cuando se apruebe tu lugar.",
-              color: "#d97706",
-              bg: "#fffbeb",
-              border: "#fde68a",
-              icon: (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
-                </svg>
-              ),
+              desc: "Queda en revisión y te avisamos apenas se apruebe tu lugar.",
             },
-          ].map((p) => (
-            <div
-              key={p.num}
-              style={{
-                background: "#ffffff",
-                borderRadius: 16,
-                border: `1.5px solid ${p.border}`,
-                padding: "15px 16px",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 12,
-                boxShadow: "0 4px 12px rgba(15, 23, 42, 0.03)",
-              }}
-            >
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 12,
-                  background: p.bg,
-                  border: `1px solid ${p.border}`,
-                  color: p.color,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                {p.icon}
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: 11,
-                    fontWeight: 900,
-                    color: p.color,
-                    letterSpacing: "0.4px",
-                    marginBottom: 2,
-                  }}
-                >
-                  PASO {p.num}
-                </div>
-                <div
-                  style={{
-                    fontSize: 14.5,
-                    fontWeight: 800,
-                    color: "#0f172a",
-                    lineHeight: 1.25,
-                  }}
-                >
-                  {p.titulo}
-                </div>
-                <div
-                  style={{
-                    fontSize: 12.5,
-                    color: "#475569",
-                    lineHeight: 1.45,
-                    marginTop: 3,
-                  }}
-                >
-                  {p.desc}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+          ]}
+        />
+      </div>
 
       {errorMsg && (
         <div
