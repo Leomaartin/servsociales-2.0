@@ -32,6 +32,7 @@ interface MedicoConTurnos {
   horario: string;
   foto?: string;
   descripcion?: string;
+  cuposPorTurno?: number;
   turnosDisponibles: TurnoDisponibleItem[];
   feriados: FeriadoItem[];
   horariosOcupados: HorarioOcupadoItem[];
@@ -112,6 +113,17 @@ function parseHorarios(raw: string): string[] {
     .map((h) => h.trim())
     .filter((h) => /^\d{1,2}:\d{2}$/.test(h))
     .sort();
+}
+
+function esHorarioDentroDe24h(fechaIso: string, horaStr: string): boolean {
+  const f = String(fechaIso || "").trim();
+  const m = String(horaStr || "").trim().match(/(\d{1,2}):(\d{2})/);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !m) return true;
+  const hh = m[1].padStart(2, "0");
+  const mm = m[2].padStart(2, "0");
+  const ts = Date.parse(`${f}T${hh}:${mm}:00-03:00`);
+  if (Number.isNaN(ts)) return true;
+  return ts - Date.now() < 24 * 60 * 60 * 1000;
 }
 
 export default function OftalmologiaTurnos({
@@ -274,13 +286,20 @@ export default function OftalmologiaTurnos({
     return map;
   }, [medicoActivo]);
 
-  const setOcupados = useMemo(() => {
-    const set = new Set<string>();
-    if (!medicoActivo) return set;
+  const cupoPorTurno = useMemo(() => {
+    const n = Number(medicoActivo?.cuposPorTurno);
+    if (!Number.isNaN(n) && n >= 1 && n <= 3) return Math.floor(n);
+    return tipoMedico === "Kinesiología" ? 3 : 1;
+  }, [medicoActivo?.cuposPorTurno, tipoMedico]);
+
+  const conteoOcupados = useMemo(() => {
+    const map = new Map<string, number>();
+    if (!medicoActivo) return map;
     for (const o of medicoActivo.horariosOcupados || []) {
-      set.add(`${o.fecha}_${o.hora}`);
+      const k = `${o.fecha}_${o.hora}`;
+      map.set(k, (map.get(k) || 0) + 1);
     }
-    return set;
+    return map;
   }, [medicoActivo]);
 
   useEffect(() => {
@@ -541,7 +560,11 @@ export default function OftalmologiaTurnos({
   const horasDelDia =
     diaDesplegado && !esDiaPasado && !feriadoActual ? mapaTurnos.get(diaDesplegado) || [] : [];
   const cantLibresDia = diaDesplegado
-    ? horasDelDia.filter((h) => !setOcupados.has(`${diaDesplegado}_${h}`)).length
+    ? horasDelDia.filter((h) => {
+        if (esHorarioDentroDe24h(diaDesplegado, h)) return false;
+        const usados = conteoOcupados.get(`${diaDesplegado}_${h}`) || 0;
+        return usados < cupoPorTurno;
+      }).length
     : 0;
 
   const formularioCompleto =
@@ -1010,35 +1033,62 @@ export default function OftalmologiaTurnos({
                     ) : (
                       <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
                         {horas.map((h, idx) => {
-                          const ocupado = setOcupados.has(`${isoDia}_${h}`);
+                          const usados = conteoOcupados.get(`${isoDia}_${h}`) || 0;
+                          const lleno = usados >= cupoPorTurno;
+                          const menosDe24h = esHorarioDentroDe24h(isoDia, h);
+                          const bloqueado = lleno || menosDe24h;
+                          const libresSlot = Math.max(0, cupoPorTurno - usados);
                           const activo =
                             seleccion?.fecha === isoDia && seleccion?.hora === h;
                           return (
                             <button
                               key={h}
                               type="button"
-                              disabled={ocupado}
+                              disabled={bloqueado}
+                              title={
+                                menosDe24h
+                                  ? "Requiere reservar con al menos 24 hs de anticipación"
+                                  : lleno
+                                    ? "Horario completo"
+                                    : undefined
+                              }
                               onClick={() => elegirHorario(isoDia, h)}
                               className="cal-slot-btn"
                               style={{
                                 width: "100%",
                                 padding: "9px 8px",
                                 borderRadius: 10,
-                                border: ocupado
+                                border: lleno
                                   ? "1px solid #fca5a5"
-                                  : activo
-                                    ? `2px solid ${deep}`
-                                    : `1px solid ${border}`,
-                                background: ocupado ? "#fee2e2" : activo ? accent : soft,
-                                color: ocupado ? "#dc2626" : activo ? "#ffffff" : deep,
+                                  : menosDe24h
+                                    ? "1px solid #e2e8f0"
+                                    : activo
+                                      ? `2px solid ${deep}`
+                                      : `1px solid ${border}`,
+                                background: lleno
+                                  ? "#fee2e2"
+                                  : menosDe24h
+                                    ? "#f1f5f9"
+                                    : activo
+                                      ? accent
+                                      : soft,
+                                color: lleno
+                                  ? "#dc2626"
+                                  : menosDe24h
+                                    ? "#94a3b8"
+                                    : activo
+                                      ? "#ffffff"
+                                      : deep,
                                 fontSize: 13.5,
                                 fontWeight: 800,
-                                cursor: ocupado ? "not-allowed" : "pointer",
-                                textDecoration: ocupado ? "line-through" : "none",
+                                cursor: bloqueado ? "not-allowed" : "pointer",
+                                textDecoration: lleno ? "line-through" : "none",
                                 animationDelay: `${Math.min(idx, 12) * 22}ms`,
                               }}
                             >
                               {h} hs
+                              {menosDe24h && !lleno ? " · <24h" : ""}
+                              {!bloqueado && cupoPorTurno > 1 ? ` · ${libresSlot}/${cupoPorTurno}` : ""}
                             </button>
                           );
                         })}
@@ -1063,7 +1113,11 @@ export default function OftalmologiaTurnos({
                   const esPasado = c.iso < hoy.iso;
                   const fueraDeRango = c.iso > maxIso3Semanas;
                   const feriado = mapaFeriados.get(c.iso);
-                  const tieneTurnos = !esPasado && !feriado && mapaTurnos.has(c.iso);
+                  const horasDelCelda = mapaTurnos.get(c.iso) || [];
+                  const tieneAlgunTurnoCon24h = horasDelCelda.some(
+                    (h) => !esHorarioDentroDe24h(c.iso, h)
+                  );
+                  const tieneTurnos = !esPasado && !feriado && tieneAlgunTurnoCon24h;
                   const esSel = c.iso === diaDesplegado;
                   const deshabilitado =
                     !c.esMesActual || esPasado || fueraDeRango || (!tieneTurnos && !feriado);
@@ -1072,7 +1126,7 @@ export default function OftalmologiaTurnos({
                     "cal-day-tile",
                     !c.esMesActual ? "is-other-month" : "",
                     deshabilitado && c.esMesActual ? "is-disabled" : "",
-                    c.esMesActual && feriado ? "is-holiday" : "",
+                    c.esMesActual && feriado && !esPasado ? "is-holiday" : "",
                     c.esMesActual && tieneTurnos ? "has-slots" : "",
                     c.esMesActual && esSel ? "is-selected" : "",
                   ]
@@ -1084,16 +1138,25 @@ export default function OftalmologiaTurnos({
                       key={c.iso}
                       type="button"
                       disabled={deshabilitado}
+                      title={
+                        esPasado
+                          ? "Fecha pasada"
+                          : !tieneAlgunTurnoCon24h && horasDelCelda.length > 0
+                            ? "Requiere reservar con al menos 24 hs de anticipación"
+                            : undefined
+                      }
                       onClick={() => elegirDiaEnCalendario(c.iso)}
                       className={classes}
                       style={
-                        c.esMesActual && tieneTurnos && !esSel
-                          ? { background: soft, borderColor: accent, color: "#0f172a" }
-                          : undefined
+                        c.esMesActual && esPasado
+                          ? { background: "#f1f5f9", borderColor: "#e2e8f0", color: "#94a3b8", opacity: 0.72 }
+                          : c.esMesActual && tieneTurnos && !esSel
+                            ? { background: soft, borderColor: accent, color: "#0f172a" }
+                            : undefined
                       }
                     >
                       <span>{String(c.num).padStart(2, "0")}</span>
-                      {c.esMesActual && feriado ? (
+                      {c.esMesActual && feriado && !esPasado ? (
                         <span style={{ fontSize: 9, fontWeight: 900 }}>FER</span>
                       ) : null}
                     </button>
@@ -1203,7 +1266,11 @@ export default function OftalmologiaTurnos({
                   ) : (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       {horasDelDia.map((h, idx) => {
-                        const ocupado = setOcupados.has(`${diaDesplegado}_${h}`);
+                        const usados = conteoOcupados.get(`${diaDesplegado}_${h}`) || 0;
+                        const lleno = usados >= cupoPorTurno;
+                        const menosDe24h = esHorarioDentroDe24h(diaDesplegado, h);
+                        const bloqueado = lleno || menosDe24h;
+                        const libresSlot = Math.max(0, cupoPorTurno - usados);
                         const activo =
                           seleccion?.fecha === diaDesplegado && seleccion?.hora === h;
 
@@ -1211,28 +1278,51 @@ export default function OftalmologiaTurnos({
                           <button
                             key={h}
                             type="button"
-                            disabled={ocupado}
+                            disabled={bloqueado}
+                            title={
+                              menosDe24h
+                                ? "Requiere reservar con al menos 24 hs de anticipación"
+                                : lleno
+                                  ? "Horario completo"
+                                  : undefined
+                            }
                             onClick={() => elegirHorario(diaDesplegado, h)}
                             className="cal-slot-btn"
                             style={{
                               padding: "8px 14px",
                               borderRadius: 10,
-                              border: ocupado
+                              border: lleno
                                 ? "1px solid #fca5a5"
-                                : activo
-                                  ? `2px solid ${deep}`
-                                  : `1px solid ${border}`,
-                              background: ocupado ? "#fee2e2" : activo ? deep : soft,
-                              color: ocupado ? "#dc2626" : activo ? "#ffffff" : deep,
+                                : menosDe24h
+                                  ? "1px solid #e2e8f0"
+                                  : activo
+                                    ? `2px solid ${deep}`
+                                    : `1px solid ${border}`,
+                              background: lleno
+                                ? "#fee2e2"
+                                : menosDe24h
+                                  ? "#f1f5f9"
+                                  : activo
+                                    ? deep
+                                    : soft,
+                              color: lleno
+                                ? "#dc2626"
+                                : menosDe24h
+                                  ? "#94a3b8"
+                                  : activo
+                                    ? "#ffffff"
+                                    : deep,
                               fontSize: 13.5,
                               fontWeight: 800,
-                              cursor: ocupado ? "not-allowed" : "pointer",
-                              textDecoration: ocupado ? "line-through" : "none",
+                              cursor: bloqueado ? "not-allowed" : "pointer",
+                              textDecoration: lleno ? "line-through" : "none",
                               whiteSpace: "nowrap",
                               animationDelay: `${Math.min(idx, 14) * 20}ms`,
                             }}
                           >
                             {activo ? `✓ ${h} hs` : `${h} hs`}
+                            {menosDe24h && !lleno ? " (<24h)" : ""}
+                            {!bloqueado && cupoPorTurno > 1 ? ` · ${libresSlot}/${cupoPorTurno} libres` : ""}
                           </button>
                         );
                       })}

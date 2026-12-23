@@ -23,8 +23,30 @@ export interface MedicoItem {
   horario: string;
   foto?: string;
   descripcion?: string;
+  cuposPorTurno?: number;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export function obtenerCupoPorTurnoMedico(medico?: {
+  tipoMedico?: string;
+  cuposPorTurno?: number | null;
+} | null): number {
+  const n = Number(medico?.cuposPorTurno);
+  if (!Number.isNaN(n) && n >= 1 && n <= 3) return Math.floor(n);
+  if (medico?.tipoMedico === "Kinesiología") return 3;
+  return 1;
+}
+
+export function esTurnoDentroDe24h(fechaIso: string, horaStr: string): boolean {
+  const f = String(fechaIso || "").trim();
+  const m = String(horaStr || "").trim().match(/(\d{1,2}):(\d{2})/);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !m) return true;
+  const hh = m[1].padStart(2, "0");
+  const mm = m[2].padStart(2, "0");
+  const ts = Date.parse(`${f}T${hh}:${mm}:00-03:00`);
+  if (Number.isNaN(ts)) return true;
+  return ts - Date.now() < 24 * 60 * 60 * 1000;
 }
 
 export interface TurnoDisponibleItem {
@@ -250,7 +272,7 @@ export async function obtenerMedicoPorUsuarioId(usuarioId: number): Promise<Medi
     try {
       const medicoPg = await ejecutarConAutoHealPG(pool, async (p) => {
         const res = await p.query(
-          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "createdAt", "updatedAt"
+          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "createdAt", "updatedAt"
            FROM "Medico" WHERE "usuarioId" = $1 LIMIT 1`,
           [usuarioId]
         );
@@ -294,7 +316,7 @@ export async function obtenerMedicoPorId(idMedico: number): Promise<MedicoItem |
     try {
       return await ejecutarConAutoHealPG(pool, async (p) => {
         const res = await p.query(
-          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "createdAt", "updatedAt"
+          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "createdAt", "updatedAt"
            FROM "Medico" WHERE "id" = $1 LIMIT 1`,
           [idMedico]
         );
@@ -317,28 +339,45 @@ export async function guardarPerfilMedico(params: {
   horario: string;
   foto?: string;
   descripcion?: string;
+  cuposPorTurno?: number;
 }): Promise<MedicoItem> {
   const nombreLimpio = params.nombre.trim();
   const horarioLimpio = params.horario.trim();
   const fotoLimpia = String(params.foto || "").trim();
   const descripcionLimpia = String(params.descripcion || "").trim();
+  const cuposRaw = Number(params.cuposPorTurno);
+  const cuposLimpio =
+    !Number.isNaN(cuposRaw) && cuposRaw >= 1 && cuposRaw <= 3
+      ? Math.floor(cuposRaw)
+      : params.tipoMedico === "Kinesiología"
+        ? 3
+        : 1;
   const pool = getPool();
 
   if (pool) {
     try {
       return await ejecutarConAutoHealPG(pool, async (p) => {
         const res = await p.query(
-          `INSERT INTO "Medico" ("usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "updatedAt")
-           VALUES ($1, $2, $3, $4, $5, $6, CURRENT_TIMESTAMP)
+          `INSERT INTO "Medico" ("usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "updatedAt")
+           VALUES ($1, $2, $3, $4, $5, $6, $7, CURRENT_TIMESTAMP)
            ON CONFLICT ("usuarioId") DO UPDATE SET
              "tipoMedico" = EXCLUDED."tipoMedico",
              "nombre" = EXCLUDED."nombre",
              "horario" = EXCLUDED."horario",
              "foto" = EXCLUDED."foto",
              "descripcion" = EXCLUDED."descripcion",
+             "cuposPorTurno" = EXCLUDED."cuposPorTurno",
              "updatedAt" = CURRENT_TIMESTAMP
-           RETURNING "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "createdAt", "updatedAt"`,
-          [params.usuarioId, params.tipoMedico, nombreLimpio, horarioLimpio, fotoLimpia, descripcionLimpia]
+           RETURNING "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "createdAt", "updatedAt"`,
+          [
+            params.usuarioId,
+            params.tipoMedico,
+            nombreLimpio,
+            horarioLimpio,
+            fotoLimpia,
+            descripcionLimpia,
+            cuposLimpio,
+          ]
         );
         const medico = res.rows[0] as MedicoItem;
         await p.query(
@@ -361,6 +400,7 @@ export async function guardarPerfilMedico(params: {
     existente.horario = horarioLimpio;
     existente.foto = fotoLimpia;
     existente.descripcion = descripcionLimpia;
+    existente.cuposPorTurno = cuposLimpio;
     existente.updatedAt = new Date().toISOString();
     for (const t of fb.turnosDisponibles) {
       if (t.idMedico === existente.id) t.tipo = params.tipoMedico;
@@ -378,6 +418,7 @@ export async function guardarPerfilMedico(params: {
     horario: horarioLimpio,
     foto: fotoLimpia,
     descripcion: descripcionLimpia,
+    cuposPorTurno: cuposLimpio,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -908,7 +949,7 @@ export async function listarTodosLosMedicos(): Promise<MedicoItem[]> {
     try {
       return await ejecutarConAutoHealPG(pool, async (p) => {
         const res = await p.query(
-          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "createdAt", "updatedAt"
+          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "createdAt", "updatedAt"
            FROM "Medico"
            ORDER BY "tipoMedico" ASC, "nombre" ASC`
         );
@@ -968,13 +1009,14 @@ export async function reasignarReservaMedico(params: {
   }
 
   const reservasDestino = await listarReservasDeMedico(medicoNuevo.id);
-  const conflicto = reservasDestino.some(
+  const cupoDestino = obtenerCupoPorTurnoMedico(medicoNuevo);
+  const ocupadosDestino = reservasDestino.filter(
     (r) => r.id !== actual.id && r.fecha === fechaFinal && r.hora === horaFinal
-  );
-  if (conflicto) {
+  ).length;
+  if (ocupadosDestino >= cupoDestino) {
     return {
       ok: false,
-      error: `${medicoNuevo.nombre} ya tiene un turno ocupado el ${fechaFinal} a las ${horaFinal} hs. Elegí otro horario o profesional.`,
+      error: `${medicoNuevo.nombre} ya alcanzó el cupo máximo el ${fechaFinal} a las ${horaFinal} hs. Elegí otro horario o profesional.`,
       status: 409,
     };
   }
@@ -1089,6 +1131,15 @@ export async function crearReservaTurnoMedico(params: {
   const fecha = params.fecha.trim();
   const hora = params.hora.trim();
 
+  // Regla: los turnos médicos deben reservarse con al menos 24 horas de anticipación
+  if (esTurnoDentroDe24h(fecha, hora)) {
+    return {
+      ok: false,
+      error: "Los turnos médicos deben solicitarse con al menos 24 horas de anticipación.",
+      status: 400,
+    };
+  }
+
   const feriados = await listarFeriadosMedico(medico.id);
   if (feriados.some((f) => f.fecha === fecha)) {
     return { ok: false, error: "Ese día está marcado como feriado / sin atención.", status: 400 };
@@ -1107,9 +1158,29 @@ export async function crearReservaTurnoMedico(params: {
     return { ok: false, error: "El horario seleccionado no está habilitado para ese día.", status: 400 };
   }
 
+  const cupoMax = obtenerCupoPorTurnoMedico(medico);
   const reservasExistentes = await listarReservasDeMedico(medico.id);
-  if (reservasExistentes.some((r) => r.fecha === fecha && r.hora === hora)) {
-    return { ok: false, error: "Ese horario ya se encuentra ocupado.", status: 409 };
+  const reservasEnSlot = reservasExistentes.filter((r) => r.fecha === fecha && r.hora === hora);
+  if (reservasEnSlot.length >= cupoMax) {
+    return {
+      ok: false,
+      error:
+        cupoMax > 1
+          ? `Ese horario ya completó su cupo máximo de ${cupoMax} pacientes.`
+          : "Ese horario ya se encuentra ocupado.",
+      status: 409,
+    };
+  }
+  const dniNorm = dniLimpio.replace(/\D/g, "");
+  if (
+    dniNorm &&
+    reservasEnSlot.some((r) => String(r.dniPaciente || "").replace(/\D/g, "") === dniNorm)
+  ) {
+    return {
+      ok: false,
+      error: "Ese paciente (DNI) ya tiene una reserva registrada en ese mismo horario.",
+      status: 409,
+    };
   }
 
   const pool = getPool();
@@ -1154,17 +1225,23 @@ export async function crearReservaTurnoMedico(params: {
   }
 
   const fb = leerFallbackDisco();
-  if (
-    fb.reservas.some(
-      (r) =>
-        r.idMedico === medico.id &&
-        r.fecha === fecha &&
-        r.hora === hora &&
-        r.estado !== "CANCELADO" &&
-        r.estado !== "RECHAZADO"
-    )
-  ) {
-    return { ok: false, error: "Ese horario ya se encuentra ocupado.", status: 409 };
+  const reservasFbSlot = fb.reservas.filter(
+    (r) =>
+      r.idMedico === medico.id &&
+      r.fecha === fecha &&
+      r.hora === hora &&
+      r.estado !== "CANCELADO" &&
+      r.estado !== "RECHAZADO"
+  );
+  if (reservasFbSlot.length >= cupoMax) {
+    return {
+      ok: false,
+      error:
+        cupoMax > 1
+          ? `Ese horario ya completó su cupo máximo de ${cupoMax} pacientes.`
+          : "Ese horario ya se encuentra ocupado.",
+      status: 409,
+    };
   }
 
   const nextId = fb.reservas.reduce((max, r) => Math.max(max, r.id), 0) + 1;
@@ -1211,7 +1288,7 @@ export async function listarMedicosYTurnosPorTipo(tipo: TipoMedico): Promise<{
     try {
       medicosBase = await ejecutarConAutoHealPG(pool, async (p) => {
         const medRes = await p.query(
-          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "createdAt", "updatedAt"
+          `SELECT "id", "usuarioId", "tipoMedico", "nombre", "horario", "foto", "descripcion", "cuposPorTurno", "createdAt", "updatedAt"
            FROM "Medico"
            WHERE "tipoMedico" = $1
            ORDER BY "nombre" ASC`,
@@ -1241,6 +1318,7 @@ export async function listarMedicosYTurnosPorTipo(tipo: TipoMedico): Promise<{
     ]);
     result.push({
       ...m,
+      cuposPorTurno: obtenerCupoPorTurnoMedico(m),
       turnosDisponibles: turnos,
       feriados,
       horariosOcupados: reservas.map((r) => ({ fecha: r.fecha, hora: r.hora })),

@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
     const { action } = body;
 
     if (action === "guardar_perfil") {
-      const { tipoMedico, nombre, horario, foto, descripcion } = body;
+      const { tipoMedico, nombre, horario, foto, descripcion, cuposPorTurno } = body;
 
       if (!tipoMedico || !esTipoMedicoValido(String(tipoMedico))) {
         return NextResponse.json(
@@ -136,6 +136,7 @@ export async function POST(req: NextRequest) {
         horario: String(horario || "").trim(),
         foto: String(foto || "").trim(),
         descripcion: String(descripcion || "").trim(),
+        cuposPorTurno: cuposPorTurno !== undefined ? Number(cuposPorTurno) : undefined,
       });
 
       const payload = await construirRespuestaMedico(usuarioEfectivo);

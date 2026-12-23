@@ -9,7 +9,7 @@ export function hasDatabaseUrl(): boolean {
   return Boolean(rawDatabaseUrl);
 }
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 const globalForPgAux = globalThis as unknown as {
   __cezPgAuxPool?: Pool;
@@ -104,6 +104,11 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
       await pool.query(`
         ALTER TABLE "Medico"
           ADD COLUMN IF NOT EXISTS "descripcion" TEXT NOT NULL DEFAULT '';
+      `).catch(() => {});
+
+      await pool.query(`
+        ALTER TABLE "Medico"
+          ADD COLUMN IF NOT EXISTS "cuposPorTurno" INTEGER NOT NULL DEFAULT 1;
       `).catch(() => {});
 
       await pool.query(`
@@ -204,9 +209,7 @@ export async function ensurePostgresSchemaReady(): Promise<boolean> {
       `).catch(() => {});
 
       await pool.query(`
-        CREATE UNIQUE INDEX IF NOT EXISTS "ReservaTurnoMedico_activa_unique"
-          ON "ReservaTurnoMedico"("idMedico", "fecha", "hora")
-          WHERE "estado" NOT IN ('CANCELADO', 'RECHAZADO');
+        DROP INDEX IF EXISTS "ReservaTurnoMedico_activa_unique";
       `).catch(() => {});
 
       await pool.query(`

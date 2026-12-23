@@ -89,6 +89,7 @@ interface MedicoItem {
   horario: string;
   foto?: string;
   descripcion?: string;
+  cuposPorTurno?: number;
 }
 
 interface TurnoDisponibleItem {
@@ -212,6 +213,7 @@ export default function PanelMedicoPage() {
   const [horarioGeneral, setHorarioGeneral] = useState("");
   const [fotoPerfil, setFotoPerfil] = useState("");
   const [descripcionPerfil, setDescripcionPerfil] = useState("");
+  const [cuposPorTurno, setCuposPorTurno] = useState<number>(1);
   const [guardandoPerfil, setGuardandoPerfil] = useState(false);
 
   // Horario fijo 3 semanas
@@ -266,6 +268,14 @@ export default function PanelMedicoPage() {
       setHorarioGeneral(med.horario || "");
       setFotoPerfil(med.foto || "");
       setDescripcionPerfil(med.descripcion || "");
+      const cupoSrv = Number(med.cuposPorTurno);
+      setCuposPorTurno(
+        !Number.isNaN(cupoSrv) && cupoSrv >= 1 && cupoSrv <= 3
+          ? Math.floor(cupoSrv)
+          : med.tipoMedico === "Kinesiología"
+            ? 3
+            : 1
+      );
     } else {
       if (data.usuario?.nombre) setNombre(data.usuario.nombre);
       setTabActiva("perfil");
@@ -433,6 +443,7 @@ export default function PanelMedicoPage() {
           horario: horarioGeneral.trim(),
           foto: fotoPerfil,
           descripcion: descripcionPerfil.trim(),
+          cuposPorTurno,
         }),
       });
       const data = await res.json();
@@ -680,7 +691,15 @@ export default function PanelMedicoPage() {
 
   const turnoActualDia = mapaTurnosPorDia.get(diaSeleccionado);
   const feriadoActualDia = mapaFeriadosPorDia.get(diaSeleccionado);
-  const horasOcupadasDia = new Map(reservasDelDia.map((r) => [r.hora, r]));
+  const horasOcupadasDia = useMemo(() => {
+    const map = new Map<string, ReservaItem[]>();
+    for (const r of reservasDelDia) {
+      const lista = map.get(r.hora) || [];
+      lista.push(r);
+      map.set(r.hora, lista);
+    }
+    return map;
+  }, [reservasDelDia]);
 
   return (
     <main
@@ -906,14 +925,14 @@ export default function PanelMedicoPage() {
                     const esPasado = c.iso < hoy.iso;
                     const esSel = c.iso === diaSeleccionado;
                     const esFeriado = mapaFeriadosPorDia.has(c.iso);
-                    const tieneTurnos = mapaTurnosPorDia.has(c.iso);
+                    const tieneTurnos = !esPasado && !esFeriado && mapaTurnosPorDia.has(c.iso);
                     const deshabilitado = !c.esMesActual || esPasado;
 
                     const classes = [
                       "cal-day-tile",
                       !c.esMesActual ? "is-other-month" : "",
                       deshabilitado && c.esMesActual ? "is-disabled" : "",
-                      c.esMesActual && esFeriado ? "is-holiday" : "",
+                      c.esMesActual && esFeriado && !esPasado ? "is-holiday" : "",
                       c.esMesActual && tieneTurnos ? "has-slots" : "",
                       c.esMesActual && esSel ? "is-selected" : "",
                     ]
@@ -927,6 +946,17 @@ export default function PanelMedicoPage() {
                         disabled={deshabilitado}
                         onClick={() => setDiaSeleccionado(c.iso)}
                         className={classes}
+                        style={
+                          c.esMesActual && esPasado
+                            ? {
+                                background: "#f1f5f9",
+                                borderColor: "#e2e8f0",
+                                color: "#94a3b8",
+                                opacity: 0.72,
+                                cursor: "not-allowed",
+                              }
+                            : undefined
+                        }
                       >
                         <span>{String(c.num).padStart(2, "0")}</span>
                         {c.esMesActual && esFeriado ? (
@@ -1062,7 +1092,10 @@ export default function PanelMedicoPage() {
                       </span>
                     ) : (
                       horariosDia.map((h, idx) => {
-                        const reserva = horasOcupadasDia.get(h);
+                        const reservasSlot = horasOcupadasDia.get(h) || [];
+                        const tieneReservas = reservasSlot.length > 0;
+                        const cupoMax = Math.max(1, Math.min(3, Number(cuposPorTurno) || 1));
+                        const lleno = reservasSlot.length >= cupoMax;
                         return (
                           <span
                             key={h}
@@ -1070,27 +1103,34 @@ export default function PanelMedicoPage() {
                             style={{
                               display: "inline-flex",
                               alignItems: "center",
+                              flexWrap: "wrap",
                               gap: 6,
                               padding: "6px 11px",
                               borderRadius: 999,
-                              background: reserva ? "#F8EEED" : paleta.soft,
-                              border: reserva ? "1px solid #D5A19D" : `1px solid ${paleta.border}`,
-                              color: reserva ? "#9B5550" : paleta.deep,
+                              background: lleno ? "#F8EEED" : tieneReservas ? "#FFFBEB" : paleta.soft,
+                              border: lleno
+                                ? "1px solid #D5A19D"
+                                : tieneReservas
+                                  ? "1px solid #FDE68A"
+                                  : `1px solid ${paleta.border}`,
+                              color: lleno ? "#9B5550" : tieneReservas ? "#92400E" : paleta.deep,
                               fontSize: 12.5,
                               fontWeight: 800,
                               animationDelay: `${Math.min(idx, 12) * 18}ms`,
                             }}
                           >
                             <span>
-                              {h} hs{reserva ? ` · Ocupado (${reserva.nombrePaciente})` : ""}
+                              {h} hs
+                              {cupoMax > 1 ? ` (${reservasSlot.length}/${cupoMax})` : ""}
                             </span>
-                            {reserva && (
+                            {reservasSlot.map((r) => (
                               <button
+                                key={r.id}
                                 type="button"
-                                onClick={() => setReservaModal(reserva)}
+                                onClick={() => setReservaModal(r)}
                                 style={{
                                   border: "none",
-                                  background: "#9B5550",
+                                  background: lleno ? "#9B5550" : "#D97706",
                                   color: "#ffffff",
                                   borderRadius: 999,
                                   padding: "2px 9px",
@@ -1099,10 +1139,10 @@ export default function PanelMedicoPage() {
                                   cursor: "pointer",
                                 }}
                               >
-                                Ver info
+                                {r.nombrePaciente}
                               </button>
-                            )}
-                            {!reserva && (
+                            ))}
+                            {!tieneReservas && (
                               <button
                                 type="button"
                                 onClick={() => quitarHora(h)}
@@ -1343,6 +1383,33 @@ export default function PanelMedicoPage() {
                         </option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label style={{ display: "block", fontSize: 12.5, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                      Pacientes por turno (cupo en un mismo horario)
+                    </label>
+                    <select
+                      value={cuposPorTurno}
+                      onChange={(e) => setCuposPorTurno(Number(e.target.value))}
+                      style={{
+                        width: "100%",
+                        padding: "10px 12px",
+                        borderRadius: 10,
+                        border: "1px solid #cbd5e1",
+                        background: "#ffffff",
+                        fontSize: 14,
+                        fontWeight: 600,
+                        color: "#0f172a",
+                      }}
+                    >
+                      <option value={1}>1 paciente por horario (atención individual)</option>
+                      <option value={2}>Hasta 2 pacientes en el mismo horario</option>
+                      <option value={3}>Hasta 3 pacientes en el mismo horario (ideal Kinesiología / Fisiatría)</option>
+                    </select>
+                    <span style={{ display: "block", fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                      Por defecto Kinesiología admite hasta 3 pacientes por turno; podés ajustarlo entre 1 y 3.
+                    </span>
                   </div>
 
                   <div>
