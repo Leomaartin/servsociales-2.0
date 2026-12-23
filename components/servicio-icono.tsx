@@ -243,33 +243,28 @@ export default function ServicioIcono({
         </svg>
       );
 
-    /* 6. BANCO ORTOPÉDICO: Silla de ruedas con rayos + bastón */
+    /* 6. BANCO ORTOPÉDICO: Silla de ruedas con rayos */
     case "banco-ortopedico":
       return (
         <svg {...svgProps}>
-          {/* Respaldo y estructura */}
-          <path d="M18 27 H25 L31 58 H58 L64 73 H70" stroke={INK} strokeWidth="2.8" />
-          {/* Apoyabrazos */}
-          <path d="M29 44 H53 V58" stroke={INK} strokeWidth="2.8" />
-          {/* Asiento */}
-          <rect x="30" y="51" width="25" height="6" rx="2" fill={SAGE} stroke={INK} strokeWidth="2.4" />
-          {/* Rueda grande con rayos */}
-          <circle cx="34" cy="67" r="15.5" fill={SAGE_LIGHT} stroke={INK} strokeWidth="2.8" />
-          <circle cx="34" cy="67" r="11" fill={WHITE} stroke={INK} strokeWidth="2.2" />
-          <line x1="34" y1="56" x2="34" y2="78" stroke={INK} strokeWidth="2" />
-          <line x1="23" y1="67" x2="45" y2="67" stroke={INK} strokeWidth="2" />
-          <line x1="26.5" y1="59.5" x2="41.5" y2="74.5" stroke={INK} strokeWidth="2" />
-          <line x1="41.5" y1="59.5" x2="26.5" y2="74.5" stroke={INK} strokeWidth="2" />
-          <circle cx="34" cy="67" r="3.2" fill={SAGE} stroke={INK} strokeWidth="2.2" />
-          {/* Rueda delantera pequeña */}
-          <circle cx="60" cy="77" r="5" fill={SAGE} stroke={INK} strokeWidth="2.5" />
-          {/* Bastón al lado */}
-          <path
-            d="M72 34 C72 28 76 25 80.5 25 C85 25 88 28.5 88 33 V35 H83 V33 C83 31 82 30 80.5 30 C78.5 30 77.5 31.5 77.5 34 V82 H72 Z"
-            fill={SAGE}
-            stroke={INK}
-            strokeWidth="2.5"
-          />
+          <g transform="translate(6, 0)">
+            {/* Respaldo y estructura */}
+            <path d="M18 27 H25 L31 58 H58 L64 73 H70" stroke={INK} strokeWidth="2.8" />
+            {/* Apoyabrazos */}
+            <path d="M29 44 H53 V58" stroke={INK} strokeWidth="2.8" />
+            {/* Asiento */}
+            <rect x="30" y="51" width="25" height="6" rx="2" fill={SAGE} stroke={INK} strokeWidth="2.4" />
+            {/* Rueda grande con rayos */}
+            <circle cx="34" cy="67" r="15.5" fill={SAGE_LIGHT} stroke={INK} strokeWidth="2.8" />
+            <circle cx="34" cy="67" r="11" fill={WHITE} stroke={INK} strokeWidth="2.2" />
+            <line x1="34" y1="56" x2="34" y2="78" stroke={INK} strokeWidth="2" />
+            <line x1="23" y1="67" x2="45" y2="67" stroke={INK} strokeWidth="2" />
+            <line x1="26.5" y1="59.5" x2="41.5" y2="74.5" stroke={INK} strokeWidth="2" />
+            <line x1="41.5" y1="59.5" x2="26.5" y2="74.5" stroke={INK} strokeWidth="2" />
+            <circle cx="34" cy="67" r="3.2" fill={SAGE} stroke={INK} strokeWidth="2.2" />
+            {/* Rueda delantera pequeña */}
+            <circle cx="60" cy="77" r="5" fill={SAGE} stroke={INK} strokeWidth="2.5" />
+          </g>
         </svg>
       );
 
