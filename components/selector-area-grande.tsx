@@ -26,6 +26,7 @@ interface SelectorAreaGrandeProps {
   subtitulo: string;
   onSelect: (area: AreaGestion) => void;
   incluirSedes?: boolean;
+  incluirSepelio?: boolean;
   contadores?: {
     traslados?: number;
     turnos?: number;
@@ -46,6 +47,7 @@ export default function SelectorAreaGrande({
   subtitulo,
   onSelect,
   incluirSedes = false,
+  incluirSepelio = true,
   contadores,
   descripciones,
 }: SelectorAreaGrandeProps) {
@@ -107,25 +109,29 @@ export default function SelectorAreaGrande({
       fillMid: "#94A4BB",
       fillSoft: "#DDE3EC",
     },
-    {
-      key: "SEPELIO",
-      titulo: "Sepelio",
-      descripcion:
-        descripciones?.sepelio ||
-        "Coordinación, documentación y seguimiento del Servicio de Sepelio.",
-      badge:
-        typeof contadores?.sepelio === "number"
-          ? `${contadores.sepelio} ${contadores.sepelio === 1 ? "gestión" : "gestiones"}`
-          : undefined,
-      iconKey: "sepelio",
-      accent: "#7C828D",
-      deep: "#575D67",
-      bgLight: "#EFF0F2",
-      border: "#D3D6DC",
-      ink: "#2F343C",
-      fillMid: "#999FA9",
-      fillSoft: "#E0E2E6",
-    },
+    ...(incluirSepelio
+      ? [
+          {
+            key: "SEPELIO" as const,
+            titulo: "Sepelio",
+            descripcion:
+              descripciones?.sepelio ||
+              "Coordinación, documentación y seguimiento del Servicio de Sepelio.",
+            badge:
+              typeof contadores?.sepelio === "number"
+                ? `${contadores.sepelio} ${contadores.sepelio === 1 ? "gestión" : "gestiones"}`
+                : undefined,
+            iconKey: "sepelio" as ServicioIconKey,
+            accent: "#7C828D",
+            deep: "#575D67",
+            bgLight: "#EFF0F2",
+            border: "#D3D6DC",
+            ink: "#2F343C",
+            fillMid: "#999FA9",
+            fillSoft: "#E0E2E6",
+          },
+        ]
+      : []),
     ...(incluirSedes
       ? [
           {

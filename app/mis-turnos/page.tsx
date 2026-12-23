@@ -293,6 +293,7 @@ export default function MisTurnosPage() {
         <SelectorAreaGrande
           titulo="Mis Turnos y Gestiones"
           subtitulo="Elegí qué sección querés consultar."
+          incluirSepelio={false}
           onSelect={(area) => setSeccionActiva(area)}
           contadores={{
             traslados: ordenes.length,
@@ -303,7 +304,6 @@ export default function MisTurnosPage() {
             traslados: "Consultá tus traslados confirmados, pendientes y recorridos programados.",
             turnos: "Revisá el estado de tus turnos médicos y las órdenes enviadas.",
             bancoOrtopedico: "Seguí tus solicitudes de préstamo ortopédico, entregas y fechas de devolución.",
-            sepelio: "Consultá tus gestiones y solicitudes de Servicio de Sepelio.",
           }}
         />
       )}
@@ -350,7 +350,6 @@ export default function MisTurnosPage() {
                 label: `Banco Ortopédico (${solicitudesOrtopedicas.length})`,
                 accent: "#596A83",
               },
-              { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
             ].map((tab) => {
               const active = seccionActiva === tab.key;
               return (

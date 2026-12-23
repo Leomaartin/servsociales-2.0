@@ -370,60 +370,24 @@ export default function BancoOrtopedicoCliente() {
           </div>
         </div>
 
-        {/* Composición limpia de fotos reales */}
+        {/* Fotografía limpia de silla de ruedas */}
         <div
           style={{
-            display: "grid",
-            gridTemplateColumns: "1.35fr 1fr",
-            gap: 10,
-            alignItems: "stretch",
+            borderRadius: 20,
+            overflow: "hidden",
+            border: "1px solid #e2e8f0",
+            background: "#f4f7fa",
+            maxHeight: 280,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
         >
-          <div
-            style={{
-              borderRadius: 18,
-              overflow: "hidden",
-              border: "1px solid #e2e8f0",
-              background: "#f4f7fa",
-              minHeight: 220,
-            }}
-          >
-            <img
-              src="/banco-ortopedico/silla-ruedas.jpg"
-              alt="Silla de ruedas del Banco Ortopédico"
-              style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-            />
-          </div>
-          <div style={{ display: "grid", gridTemplateRows: "1fr 1fr", gap: 10 }}>
-            <div
-              style={{
-                borderRadius: 16,
-                overflow: "hidden",
-                border: "1px solid #e2e8f0",
-                background: "#f4f7fa",
-              }}
-            >
-              <img
-                src="/banco-ortopedico/muletas-andador.jpg"
-                alt="Muletas y andador ortopédico"
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            </div>
-            <div
-              style={{
-                borderRadius: 16,
-                overflow: "hidden",
-                border: "1px solid #e2e8f0",
-                background: "#f4f7fa",
-              }}
-            >
-              <img
-                src="/banco-ortopedico/bota-baston.jpg"
-                alt="Bota Walker y bastón trípode"
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
-              />
-            </div>
-          </div>
+          <img
+            src="/banco-ortopedico/silla-ruedas.jpg"
+            alt="Silla de ruedas del Banco Ortopédico"
+            style={{ width: "100%", height: "100%", maxHeight: 280, objectFit: "cover", display: "block" }}
+          />
         </div>
       </div>
 
