@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#ECF2F7"/>
+  <rect y="365" width="800" height="135" fill="#DAE6F0"/>
+  <!-- Eye chart on wall -->
+  <rect x="92" y="64" width="156" height="215" rx="12" fill="#FFFFFF" stroke="#9BBAD0" stroke-width="3.5"/>
+  <rect x="145" y="86" width="50" height="18" rx="4" fill="#233E52"/>
+  <rect x="128" y="118" width="84" height="12" rx="3" fill="#4C738F"/>
+  <rect x="118" y="144" width="104" height="10" rx="3" fill="#6F9AB8"/>
+  <rect x="122" y="168" width="96" height="8" rx="3" fill="#8DB0C9"/>
+  <rect x="130" y="190" width="80" height="7" rx="3" fill="#9BBAD0"/>
+  <rect x="136" y="210" width="68" height="6" rx="3" fill="#9BBAD0"/>
+  <rect x="120" y="238" width="100" height="8" rx="4" fill="#22C55E"/>
+  <!-- Ophthalmology exam chair -->
+  <g transform="translate(465, 165)">
+    <rect x="44" y="16" width="84" height="110" rx="18" fill="#4C738F"/>
+    <rect x="30" y="118" width="125" height="32" rx="12" fill="#6F9AB8"/>
+    <rect x="74" y="150" width="24" height="65" rx="6" fill="#334155"/>
+    <rect x="44" y="212" width="84" height="14" rx="7" fill="#1E293B"/>
+  </g>
+  <!-- Slit lamp table -->
+  <rect x="295" y="255" width="140" height="18" rx="8" fill="#FFFFFF" stroke="#9BBAD0" stroke-width="3"/>
+  <rect x="355" y="273" width="20" height="115" fill="#475569"/>
+  <rect x="315" y="382" width="100" height="12" rx="6" fill="#1E293B"/>
+  <!-- Slit lamp instrument -->
+  <path d="M350 255 V205 L385 186" stroke="#233E52" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="390" cy="184" r="14" fill="#6F9AB8" stroke="#233E52" stroke-width="4"/>
+  <circle cx="390" cy="184" r="5" fill="#E0F2FE"/>
+</svg>

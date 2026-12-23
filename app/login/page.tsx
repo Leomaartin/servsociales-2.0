@@ -55,7 +55,7 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const rawError = searchParams.get("error");
   const errorMsg = searchParams.get("msg");
-  const from = searchParams.get("from") || "/mis-turnos";
+  const from = searchParams.get("from") || "/";
 
   const [tab, setTab] = useState<"login" | "register">("login");
   const [dismissed, setDismissed] = useState(false);
@@ -212,7 +212,7 @@ function LoginContent() {
 
       setRegSuccess("¡Cuenta creada exitosamente con seguridad bcrypt! Redirigiendo...");
       setTimeout(() => {
-        window.location.href = data.redirectUrl || "/mis-turnos";
+        window.location.href = data.redirectUrl || "/";
       }, 700);
     } catch {
       setRegError("Ocurrió un error al procesar el registro en el servidor.");

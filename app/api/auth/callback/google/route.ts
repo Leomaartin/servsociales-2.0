@@ -147,9 +147,9 @@ export async function GET(req: NextRequest) {
       esSuperadmin,
     });
 
-    // 5. Redirigir a la URL de origen o a /monitoreo si es superadmin o a /admin si es admin o a /mis-turnos
+    // 5. Redirigir a la URL de origen o a /monitoreo si es superadmin, /admin si es admin, /medico si es médico o a / (servicios)
     const savedRedirect = req.cookies.get("cez_redirect_to")?.value;
-    const defaultDestination = esSuperadmin ? "/monitoreo" : esAdmin ? "/admin" : "/mis-turnos";
+    const defaultDestination = esSuperadmin ? "/monitoreo" : esAdmin ? "/admin" : esMedico ? "/medico" : "/";
     const targetPath = sanitizeInternalRedirectUrl(savedRedirect, defaultDestination);
     const destinationUrl = new URL(targetPath, appOrigin);
     const successResponse = NextResponse.redirect(destinationUrl);

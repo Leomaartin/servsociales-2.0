@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#EAF3F0"/>
+  <rect y="360" width="800" height="140" fill="#D8EAE5"/>
+  <!-- Upper cabinets -->
+  <rect x="70" y="64" width="260" height="104" rx="12" fill="#FFFFFF" stroke="#9EC3B8" stroke-width="3"/>
+  <line x1="200" y1="64" x2="200" y2="168" stroke="#CFE2DC" stroke-width="3"/>
+  <rect x="176" y="110" width="10" height="24" rx="4" fill="#6FA395"/>
+  <rect x="214" y="110" width="10" height="24" rx="4" fill="#6FA395"/>
+  <!-- Examination bed -->
+  <rect x="370" y="250" width="350" height="34" rx="12" fill="#6FA395"/>
+  <rect x="370" y="232" width="88" height="26" rx="10" fill="#FFFFFF" stroke="#9EC3B8" stroke-width="3"/>
+  <rect x="385" y="284" width="320" height="16" rx="6" fill="#4B7A6E"/>
+  <line x1="410" y1="300" x2="410" y2="390" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+  <line x1="680" y1="300" x2="680" y2="390" stroke="#334155" stroke-width="8" stroke-linecap="round"/>
+  <!-- Medical trolley -->
+  <rect x="115" y="235" width="150" height="115" rx="12" fill="#FFFFFF" stroke="#9EC3B8" stroke-width="3"/>
+  <line x1="115" y1="278" x2="265" y2="278" stroke="#CFE2DC" stroke-width="3"/>
+  <line x1="115" y1="316" x2="265" y2="316" stroke="#CFE2DC" stroke-width="3"/>
+  <circle cx="138" cy="364" r="10" fill="#334155"/>
+  <circle cx="242" cy="364" r="10" fill="#334155"/>
+  <!-- First aid box on trolley -->
+  <rect x="150" y="192" width="80" height="44" rx="8" fill="#4B7A6E"/>
+  <rect x="185" y="203" width="10" height="22" rx="3" fill="#FFFFFF"/>
+  <rect x="179" y="209" width="22" height="10" rx="3" fill="#FFFFFF"/>
+  <!-- Wall window -->
+  <rect x="490" y="54" width="210" height="145" rx="12" fill="#FFFFFF" stroke="#9EC3B8" stroke-width="3"/>
+  <line x1="595" y1="54" x2="595" y2="199" stroke="#CFE2DC" stroke-width="3"/>
+</svg>

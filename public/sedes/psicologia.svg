@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F3EFF7"/>
+  <rect y="365" width="800" height="135" fill="#E5DCEE"/>
+  <!-- Calm framed artwork -->
+  <rect x="305" y="64" width="190" height="130" rx="14" fill="#FFFFFF" stroke="#B8A4C9" stroke-width="3.5"/>
+  <circle cx="370" cy="128" r="32" fill="#EDE9FE"/>
+  <circle cx="430" cy="138" r="24" fill="#DDD6FE"/>
+  <!-- Left armchair -->
+  <g transform="translate(110, 240)">
+    <rect x="16" y="10" width="138" height="90" rx="22" fill="#9B83AE"/>
+    <rect x="0" y="55" width="32" height="75" rx="14" fill="#725C85"/>
+    <rect x="138" y="55" width="32" height="75" rx="14" fill="#725C85"/>
+    <rect x="26" y="88" width="118" height="34" rx="12" fill="#B29DC2"/>
+    <line x1="26" y1="130" x2="22" y2="158" stroke="#3D2D4B" stroke-width="7" stroke-linecap="round"/>
+    <line x1="144" y1="130" x2="148" y2="158" stroke="#3D2D4B" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- Right armchair -->
+  <g transform="translate(520, 240)">
+    <rect x="16" y="10" width="138" height="90" rx="22" fill="#9B83AE"/>
+    <rect x="0" y="55" width="32" height="75" rx="14" fill="#725C85"/>
+    <rect x="138" y="55" width="32" height="75" rx="14" fill="#725C85"/>
+    <rect x="26" y="88" width="118" height="34" rx="12" fill="#B29DC2"/>
+    <line x1="26" y1="130" x2="22" y2="158" stroke="#3D2D4B" stroke-width="7" stroke-linecap="round"/>
+    <line x1="144" y1="130" x2="148" y2="158" stroke="#3D2D4B" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <!-- Center wooden coffee table -->
+  <rect x="330" y="330" width="140" height="16" rx="8" fill="#C69C6D"/>
+  <line x1="355" y1="346" x2="355" y2="395" stroke="#8C6239" stroke-width="7" stroke-linecap="round"/>
+  <line x1="445" y1="346" x2="445" y2="395" stroke="#8C6239" stroke-width="7" stroke-linecap="round"/>
+  <!-- Cozy lamp -->
+  <line x1="68" y1="150" x2="68" y2="395" stroke="#725C85" stroke-width="6"/>
+  <path d="M40 155 L52 105 H84 L96 155 Z" fill="#FEF3C7" stroke="#D97706" stroke-width="3"/>
+</svg>

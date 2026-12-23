@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
         role: "cliente",
         esAdmin: false,
       },
-      redirectUrl: "/mis-turnos",
+      redirectUrl: "/",
     });
 
     response.cookies.set(SESSION_COOKIE_NAME, sessionToken, {

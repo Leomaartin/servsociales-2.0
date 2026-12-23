@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F1F5EA"/>
+  <rect y="365" width="800" height="135" fill="#E2EBD4"/>
+  <!-- Window -->
+  <rect x="520" y="54" width="210" height="200" rx="14" fill="#FFFFFF" stroke="#AFC293" stroke-width="3.5"/>
+  <line x1="625" y1="54" x2="625" y2="254" stroke="#D7E2C6" stroke-width="3"/>
+  <line x1="520" y1="154" x2="730" y2="154" stroke="#D7E2C6" stroke-width="3"/>
+  <!-- Consultation Desk -->
+  <rect x="115" y="268" width="330" height="18" rx="8" fill="#C69C6D"/>
+  <rect x="135" y="286" width="16" height="110" fill="#657B48"/>
+  <rect x="410" y="286" width="16" height="110" fill="#657B48"/>
+  <!-- Laptop on desk -->
+  <rect x="215" y="220" width="94" height="48" rx="6" fill="#334155"/>
+  <rect x="222" y="226" width="80" height="36" rx="3" fill="#ECFCCB"/>
+  <!-- Bowl of fruit / nutrition visual -->
+  <path d="M350 250 H405 C405 266 392 268 377 268 C362 268 350 266 350 250 Z" fill="#FFFFFF" stroke="#8FA86C" stroke-width="3"/>
+  <circle cx="368" cy="245" r="10" fill="#84CC16"/>
+  <circle cx="386" cy="244" r="10" fill="#F97316"/>
+  <!-- Clinical scale on right -->
+  <rect x="585" y="360" width="90" height="22" rx="8" fill="#FFFFFF" stroke="#657B48" stroke-width="3.5"/>
+  <rect x="624" y="190" width="12" height="170" rx="5" fill="#657B48"/>
+  <rect x="598" y="168" width="64" height="32" rx="8" fill="#324322"/>
+  <rect x="608" y="176" width="44" height="14" rx="4" fill="#D9F99D"/>
+  <!-- Framed nutrition poster -->
+  <rect x="155" y="76" width="145" height="110" rx="12" fill="#FFFFFF" stroke="#AFC293" stroke-width="3"/>
+  <circle cx="227" cy="131" r="34" fill="#ECFCCB" stroke="#8FA86C" stroke-width="3"/>
+  <path d="M227 97 V131 H261" stroke="#657B48" stroke-width="3"/>
+</svg>

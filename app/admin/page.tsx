@@ -3531,6 +3531,7 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
             titulo="Panel de Administración"
             subtitulo="Seleccioná primero qué área querés administrar."
             incluirSedes
+            incluirSepelio={false}
             onSelect={(area) => setPanelAreaAdmin(area)}
             contadores={{
               traslados: ordenes.length,
@@ -3539,7 +3540,6 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
               traslados: "Gestioná vehículos, viajes diarios, hojas de ruta y solicitudes de traslado.",
               turnos: "Revisá las órdenes médicas enviadas y aprobá o rechazá los turnos médicos.",
               bancoOrtopedico: "Administrá préstamos ortopédicos, stock en vivo, vencimientos, devoluciones y comprobantes.",
-              sepelio: "Coordinación y administración de gestiones del Servicio de Sepelio.",
               sedes: "Cargá direcciones y galería de fotos del lugar para cada área médica.",
             }}
           />
@@ -3587,7 +3587,6 @@ function badgeEstiloEstado(estado: string): { bg: string; color: string; label: 
                 { key: "TURNOS" as const, label: "Turnos Médicos", accent: "#4C738F" },
                 { key: "BANCO_ORTOPEDICO" as const, label: "Banco Ortopédico", accent: "#596A83" },
                 { key: "SEDES" as const, label: "Sedes y Fotos", accent: "#4B7A6E" },
-                { key: "SEPELIO" as const, label: "Sepelio", accent: "#626B79" },
               ].map((tab) => {
                 const active = panelAreaAdmin === tab.key;
                 return (

@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       esSuperadmin,
     });
 
-    const safeFrom = from ? sanitizeInternalRedirectUrl(String(from), "/mis-turnos") : "/mis-turnos";
+    const safeFrom = from ? sanitizeInternalRedirectUrl(String(from), "/") : "/";
     const defaultRedirect = esSuperadmin ? "/monitoreo" : esAdmin ? "/admin" : esMedico ? "/medico" : safeFrom;
 
     const response = NextResponse.json({

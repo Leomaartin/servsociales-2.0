@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <linearGradient id="wallRec" x1="0" y1="0" x2="800" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#EBF3F7"/>
+    </linearGradient>
+    <linearGradient id="winLight" x1="40" y1="40" x2="260" y2="280" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#wallRec)"/>
+  <!-- Floor -->
+  <rect y="355" width="800" height="145" fill="#E2E8F0"/>
+  <line x1="0" y1="355" x2="800" y2="355" stroke="#CBD5E1" stroke-width="2"/>
+  <!-- Large sunlit window -->
+  <rect x="48" y="54" width="210" height="230" rx="14" fill="url(#winLight)" stroke="#CBD5E1" stroke-width="4"/>
+  <line x1="153" y1="54" x2="153" y2="284" stroke="#CBD5E1" stroke-width="3"/>
+  <line x1="48" y1="169" x2="258" y2="169" stroke="#CBD5E1" stroke-width="3"/>
+  <!-- Reception desk -->
+  <rect x="330" y="255" width="380" height="115" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+  <rect x="330" y="255" width="380" height="22" rx="8" fill="#D4A373"/>
+  <rect x="360" y="295" width="320" height="56" rx="8" fill="#F1F5F9"/>
+  <!-- Monitor on desk -->
+  <rect x="480" y="198" width="82" height="50" rx="6" fill="#334155"/>
+  <rect x="486" y="204" width="70" height="38" rx="3" fill="#BAE6FD"/>
+  <rect x="515" y="248" width="12" height="8" fill="#64748B"/>
+  <!-- Wall medical cross emblem -->
+  <circle cx="520" cy="118" r="36" fill="#FFFFFF" stroke="#CFE2DC" stroke-width="3"/>
+  <rect x="513" y="98" width="14" height="40" rx="4" fill="#4B7A6E"/>
+  <rect x="500" y="111" width="40" height="14" rx="4" fill="#4B7A6E"/>
+  <!-- Waiting chairs -->
+  <g transform="translate(60, 305)">
+    <rect x="0" y="18" width="66" height="44" rx="10" fill="#6F9AB8"/>
+    <rect x="0" y="42" width="66" height="20" rx="8" fill="#4C738F"/>
+    <line x1="12" y1="62" x2="12" y2="86" stroke="#334155" stroke-width="4"/>
+    <line x1="54" y1="62" x2="54" y2="86" stroke="#334155" stroke-width="4"/>
+  </g>
+  <g transform="translate(142, 305)">
+    <rect x="0" y="18" width="66" height="44" rx="10" fill="#6F9AB8"/>
+    <rect x="0" y="42" width="66" height="20" rx="8" fill="#4C738F"/>
+    <line x1="12" y1="62" x2="12" y2="86" stroke="#334155" stroke-width="4"/>
+    <line x1="54" y1="62" x2="54" y2="86" stroke="#334155" stroke-width="4"/>
+  </g>
+  <!-- Plant -->
+  <rect x="720" y="318" width="46" height="52" rx="10" fill="#B08968"/>
+  <ellipse cx="743" cy="296" rx="28" ry="34" fill="#6FA395"/>
+  <ellipse cx="728" cy="282" rx="18" ry="26" fill="#4B7A6E"/>
+</svg>

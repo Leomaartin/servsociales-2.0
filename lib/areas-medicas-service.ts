@@ -19,14 +19,53 @@ const globalForAreas = globalThis as unknown as {
   __cezAreasMedicasMem?: Record<string, AreaMedicaInfo>;
 };
 
+const AREAS_MEDICAS_DEFAULT: Record<TipoMedico, Omit<AreaMedicaInfo, "tipo">> = {
+  Enfermeria: {
+    direccion: "Alem 465, Zárate — Consultorios Cenfer",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Alem+465+Zarate+Buenos+Aires",
+    fotos: ["/sedes/enfermeria.svg", "/sedes/recepcion-cez.svg"],
+  },
+  Oftalmologia: {
+    direccion: "Brown 667, Zárate — Consultorios Socorro SRL",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
+    fotos: ["/sedes/oftalmologia.svg", "/sedes/recepcion-cez.svg"],
+  },
+  Nutricion: {
+    direccion: "Brown 667, Zárate — Consultorios Socorro SRL",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
+    fotos: ["/sedes/nutricion.svg", "/sedes/recepcion-cez.svg"],
+  },
+  "Kinesiología": {
+    direccion: "Justa Lima 742, Zárate — Centro de Rehabilitación CEZ",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Justa+Lima+742+Zarate+Buenos+Aires",
+    fotos: ["/sedes/kinesiologia.svg", "/sedes/recepcion-cez.svg"],
+  },
+  Psicologia: {
+    direccion: "Belgrano 825, Zárate — Consultorios Servicios Sociales",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Belgrano+825+Zarate+Buenos+Aires",
+    fotos: ["/sedes/psicologia.svg", "/sedes/recepcion-cez.svg"],
+  },
+  "Fonoaudiología": {
+    direccion: "Rivadavia 530, Zárate — Consultorios Servicios Sociales",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Rivadavia+530+Zarate+Buenos+Aires",
+    fotos: ["/sedes/fonoaudiologia.svg", "/sedes/recepcion-cez.svg"],
+  },
+  "Odontología": {
+    direccion: "Bolívar 618, Zárate — Guardia Odontológica CEZ",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Bolivar+618+Zarate+Buenos+Aires",
+    fotos: ["/sedes/odontologia.svg", "/sedes/recepcion-cez.svg"],
+  },
+};
+
 function crearMapaVacio(): Record<string, AreaMedicaInfo> {
   const mapa: Record<string, AreaMedicaInfo> = {};
   for (const tipo of TIPOS_MEDICO) {
+    const def = AREAS_MEDICAS_DEFAULT[tipo];
     mapa[tipo] = {
       tipo,
-      direccion: "",
-      mapsUrl: "",
-      fotos: [],
+      direccion: def?.direccion || "",
+      mapsUrl: def?.mapsUrl || "",
+      fotos: def ? [...def.fotos] : [],
     };
   }
   return mapa;
@@ -39,16 +78,21 @@ function normalizarMapa(raw: any): Record<string, AreaMedicaInfo> {
   for (const tipo of TIPOS_MEDICO) {
     const item = raw[tipo];
     if (item && typeof item === "object") {
+      const direccionGuardada = String(item.direccion || "").trim();
+      const mapsGuardado = String(item.mapsUrl || "").trim();
+      const fotosGuardadas = Array.isArray(item.fotos)
+        ? item.fotos
+            .map((f: unknown) => String(f || "").trim())
+            .filter(Boolean)
+            .slice(0, MAX_FOTOS_POR_AREA)
+        : [];
+      const fueEditado = Boolean(item.updatedAt);
+
       base[tipo] = {
         tipo,
-        direccion: String(item.direccion || "").trim(),
-        mapsUrl: String(item.mapsUrl || "").trim(),
-        fotos: Array.isArray(item.fotos)
-          ? item.fotos
-              .map((f: unknown) => String(f || "").trim())
-              .filter(Boolean)
-              .slice(0, MAX_FOTOS_POR_AREA)
-          : [],
+        direccion: fueEditado ? direccionGuardada : direccionGuardada || base[tipo].direccion,
+        mapsUrl: fueEditado ? mapsGuardado : mapsGuardado || base[tipo].mapsUrl,
+        fotos: fueEditado ? fotosGuardadas : fotosGuardadas.length > 0 ? fotosGuardadas : base[tipo].fotos,
         updatedAt: item.updatedAt ? String(item.updatedAt) : undefined,
       };
     }

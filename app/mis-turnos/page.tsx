@@ -93,13 +93,12 @@ export default function MisTurnosPage() {
       createdAt?: string;
     }>
   >([]);
-  const [seccionActiva, setSeccionActiva] = useState<AreaGestion>("TRASLADOS");
+  const [seccionActiva, setSeccionActiva] = useState<AreaGestion | null>(null);
   const [vistosNotif, setVistosNotif] = useState<{
     traslados: Record<number, string>;
     medicos: Record<number, string>;
     ortopedico: Record<number, string>;
   }>({ traslados: {}, medicos: {}, ortopedico: {} });
-  const inicializadoSeccionRef = React.useRef(false);
   const [especialidadTurnoActiva, setEspecialidadTurnoActiva] = useState<string>("TODAS");
   const [ordenMedicaModal, setOrdenMedicaModal] = useState<{
     tipo: string;
@@ -119,7 +118,7 @@ export default function MisTurnosPage() {
     return () => clearInterval(timer);
   }, []);
   const [solapaActiva, setSolapaActiva] = useState<
-    "CONFIRMADOS" | "PENDIENTES" | "RECHAZADOS" | "PASADOS"
+    "CONFIRMADOS" | "PENDIENTES" | "RECHAZADOS"
   >("CONFIRMADOS");
   const [viajeMapaModal, setViajeMapaModal] = useState<ViajeDiarioItem | null>(
     null
@@ -287,20 +286,16 @@ export default function MisTurnosPage() {
         setSolapaActiva("PENDIENTES");
       } else if (turnosRechazados.length > 0) {
         setSolapaActiva("RECHAZADOS");
-      } else if (turnosPasados.length > 0) {
-        setSolapaActiva("PASADOS");
       }
     }
-  }, [cargando, turnosConfirmados.length, turnosPendientes.length, turnosRechazados.length, turnosPasados.length]);
+  }, [cargando, turnosConfirmados.length, turnosPendientes.length, turnosRechazados.length]);
 
   const listaVisible =
     solapaActiva === "CONFIRMADOS"
       ? turnosConfirmados
       : solapaActiva === "PENDIENTES"
         ? turnosPendientes
-        : solapaActiva === "RECHAZADOS"
-          ? turnosRechazados
-          : turnosPasados;
+        : turnosRechazados;
 
   // Contadores de notificaciones pendientes de ver por sección (cuando hay un estado nuevo/resuelto sin abrir)
   const notifTraslados = misOrdenes.filter(
@@ -357,22 +352,6 @@ export default function MisTurnosPage() {
     marcarSeccionComoVista(sec);
   }
 
-  // Al cargar por primera vez, elegir automáticamente la sección que tenga contenido si Traslados está vacío
-  useEffect(() => {
-    if (!cargando && usuario && !inicializadoSeccionRef.current) {
-      inicializadoSeccionRef.current = true;
-      if (misOrdenes.length > 0) {
-        setSeccionActiva("TRASLADOS");
-      } else if (turnosMedicos.length > 0) {
-        setSeccionActiva("TURNOS");
-      } else if (solicitudesOrtopedicas.length > 0) {
-        setSeccionActiva("BANCO_ORTOPEDICO");
-      } else {
-        setSeccionActiva("TRASLADOS");
-      }
-    }
-  }, [cargando, usuario, misOrdenes.length, turnosMedicos.length, solicitudesOrtopedicas.length]);
-
   const SpinnerAmarillo = (
     <span
       aria-hidden="true"
@@ -404,6 +383,51 @@ export default function MisTurnosPage() {
     </span>
   );
 
+  const seccionesOpciones = [
+    {
+      key: "TRASLADOS" as const,
+      label: "Traslados",
+      desc: "Viajes confirmados y en evaluación",
+      count: turnosConfirmados.length + turnosPendientes.length + turnosRechazados.length,
+      notif: notifTraslados,
+      iconKey: "traslados" as const,
+      accent: "#1e7e45",
+      soft: "#f0fdf4",
+      border: "#bbf7d0",
+      ink: "#166534",
+      fillMid: "#4ade80",
+      fillSoft: "#dcfce7",
+    },
+    {
+      key: "TURNOS" as const,
+      label: "Turnos Médicos",
+      desc: "Especialidades y órdenes enviadas",
+      count: turnosMedicos.length,
+      notif: notifMedicos,
+      iconKey: "turnos-calendario" as const,
+      accent: "#3b82f6",
+      soft: "#eff6ff",
+      border: "#bfdbfe",
+      ink: "#1e3a8a",
+      fillMid: "#60a5fa",
+      fillSoft: "#dbeafe",
+    },
+    {
+      key: "BANCO_ORTOPEDICO" as const,
+      label: "Banco Ortopédico",
+      desc: "Préstamos, retiros y devoluciones",
+      count: solicitudesOrtopedicas.length,
+      notif: notifOrtopedico,
+      iconKey: "banco-ortopedico" as const,
+      accent: "#0d9488",
+      soft: "#f0fdfa",
+      border: "#99f6e4",
+      ink: "#115e59",
+      fillMid: "#2dd4bf",
+      fillSoft: "#ccfbf1",
+    },
+  ];
+
   return (
     <main
       style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 18px 54px" }}
@@ -416,165 +440,244 @@ export default function MisTurnosPage() {
           0%, 100% { transform: translateY(0) scale(1); }
           50% { transform: translateY(-2.5px) scale(1.14); }
         }
+        @keyframes cezFluidReveal {
+          from {
+            opacity: 0;
+            transform: translateY(14px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+        .cez-fluid-enter {
+          animation: cezFluidReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .cez-opcion-card {
+          transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                      box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+                      border-color 0.35s ease,
+                      background-color 0.35s ease;
+        }
+        .cez-opcion-card:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 14px 28px rgba(15, 23, 42, 0.09);
+        }
+        .cez-nav-tab {
+          transition: all 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+        }
       `}</style>
 
-      {/* SELECTOR SENCILLO DE 3 SECCIONES CON CIRCULITO DE NOTIFICACIONES */}
-      {usuario && (
-        <section style={{ marginBottom: 24 }}>
-          <div style={{ marginBottom: 14 }}>
-            <h1 style={{ margin: 0, fontSize: 24, fontWeight: 900, color: "#0f172a" }}>
+      {/* VISTA INICIAL: SOLO LAS 3 OPCIONES AL ENTRAR */}
+      {usuario && seccionActiva === null && (
+        <section
+          className="cez-fluid-enter"
+          style={{ maxWidth: 820, margin: "18px auto 0" }}
+        >
+          <div style={{ textAlign: "center", marginBottom: 24 }}>
+            <h1 style={{ margin: "0 0 6px", fontSize: 26, fontWeight: 900, color: "#0f172a" }}>
               Mis Turnos
             </h1>
-            <p style={{ margin: "3px 0 0", fontSize: 13.5, color: "#64748b" }}>
-              Elegí el apartado para ver el estado de tus solicitudes.
+            <p style={{ margin: 0, fontSize: 14.5, color: "#64748b" }}>
+              Elegí una opción para consultar tus solicitudes.
             </p>
           </div>
 
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-              gap: 12,
+              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
+              gap: 16,
             }}
           >
-            {[
-              {
-                key: "TRASLADOS" as const,
-                label: "Traslados",
-                count: misOrdenes.length,
-                notif: notifTraslados,
-                iconKey: "traslados" as const,
-                accent: "#1e7e45",
-                soft: "#f0fdf4",
-                border: "#bbf7d0",
-                ink: "#166534",
-                fillMid: "#4ade80",
-                fillSoft: "#dcfce7",
-              },
-              {
-                key: "TURNOS" as const,
-                label: "Turnos Médicos",
-                count: turnosMedicos.length,
-                notif: notifMedicos,
-                iconKey: "turnos-calendario" as const,
-                accent: "#3b82f6",
-                soft: "#eff6ff",
-                border: "#bfdbfe",
-                ink: "#1e3a8a",
-                fillMid: "#60a5fa",
-                fillSoft: "#dbeafe",
-              },
-              {
-                key: "BANCO_ORTOPEDICO" as const,
-                label: "Banco Ortopédico",
-                count: solicitudesOrtopedicas.length,
-                notif: notifOrtopedico,
-                iconKey: "banco-ortopedico" as const,
-                accent: "#0d9488",
-                soft: "#f0fdfa",
-                border: "#99f6e4",
-                ink: "#115e59",
-                fillMid: "#2dd4bf",
-                fillSoft: "#ccfbf1",
-              },
-            ].map((sec) => {
+            {seccionesOpciones.map((sec) => (
+              <button
+                key={sec.key}
+                type="button"
+                className="cez-opcion-card"
+                onClick={() => seleccionarSeccion(sec.key)}
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  textAlign: "center",
+                  gap: 12,
+                  padding: "26px 20px",
+                  borderRadius: 20,
+                  background: "#ffffff",
+                  border: `1.5px solid ${sec.border}`,
+                  boxShadow: "0 6px 20px rgba(15, 23, 42, 0.05)",
+                  cursor: "pointer",
+                }}
+              >
+                {sec.notif > 0 && (
+                  <span
+                    title={`${sec.notif} ${sec.notif === 1 ? "novedad pendiente" : "novedades pendientes"}`}
+                    style={{
+                      position: "absolute",
+                      top: -9,
+                      right: -9,
+                      minWidth: 26,
+                      height: 26,
+                      padding: "0 7px",
+                      borderRadius: 999,
+                      background: "#ef4444",
+                      color: "#ffffff",
+                      fontSize: 12.5,
+                      fontWeight: 900,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      boxShadow: "0 4px 12px rgba(239, 68, 68, 0.42)",
+                      border: "2.5px solid #ffffff",
+                    }}
+                  >
+                    {sec.notif}
+                  </span>
+                )}
+
+                <div
+                  style={{
+                    width: 62,
+                    height: 62,
+                    borderRadius: 18,
+                    background: sec.soft,
+                    border: `1.5px solid ${sec.border}`,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <ServicioIcono
+                    iconKey={sec.iconKey}
+                    ink={sec.ink}
+                    fillMid={sec.fillMid}
+                    fillSoft={sec.fillSoft}
+                    size={40}
+                  />
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 17, fontWeight: 900, color: "#0f172a" }}>
+                    {sec.label}
+                  </div>
+                  <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
+                    {sec.desc}
+                  </div>
+                </div>
+
+                <span
+                  style={{
+                    padding: "4px 12px",
+                    borderRadius: 999,
+                    background: sec.soft,
+                    color: sec.ink,
+                    fontSize: 12,
+                    fontWeight: 800,
+                  }}
+                >
+                  {sec.count} {sec.count === 1 ? "solicitud" : "solicitudes"} →
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* BARRA DE NAVEGACIÓN DE LAS 3 OPCIONES UNA VEZ SELECCIONADA UNA */}
+      {usuario && seccionActiva !== null && (
+        <div
+          className="cez-fluid-enter"
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            marginBottom: 22,
+            padding: "12px 16px",
+            borderRadius: 18,
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 6px 18px rgba(15, 23, 42, 0.04)",
+          }}
+        >
+          <button
+            type="button"
+            className="cez-nav-tab"
+            onClick={() => setSeccionActiva(null)}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 999,
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              color: "#1e293b",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+            }}
+          >
+            ← Volver
+          </button>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            {seccionesOpciones.map((sec) => {
               const active = seccionActiva === sec.key;
               return (
                 <button
                   key={sec.key}
                   type="button"
+                  className="cez-nav-tab"
                   onClick={() => seleccionarSeccion(sec.key)}
                   style={{
                     position: "relative",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12,
-                    padding: "14px 16px",
-                    borderRadius: 16,
-                    background: active ? sec.soft : "#ffffff",
-                    border: active ? `2px solid ${sec.accent}` : "1px solid #e2e8f0",
-                    boxShadow: active
-                      ? "0 8px 20px rgba(15, 23, 42, 0.08)"
-                      : "0 2px 8px rgba(15, 23, 42, 0.03)",
+                    padding: "8px 16px",
+                    borderRadius: 999,
+                    border: active ? `1.5px solid ${sec.accent}` : "1px solid #cbd5e1",
+                    background: active ? sec.accent : "#f8fafc",
+                    color: active ? "#ffffff" : "#1e293b",
+                    fontWeight: 800,
+                    fontSize: 13.5,
                     cursor: "pointer",
-                    textAlign: "left",
-                    transition: "all 0.16s ease",
                   }}
                 >
-                  {/* Circulito arriba con la cantidad de notificaciones pendientes a ver */}
+                  {sec.label} ({sec.count})
                   {sec.notif > 0 && (
                     <span
-                      title={`${sec.notif} ${sec.notif === 1 ? "novedad pendiente" : "novedades pendientes"}`}
                       style={{
                         position: "absolute",
-                        top: -8,
-                        right: -8,
-                        minWidth: 24,
-                        height: 24,
-                        padding: "0 6px",
+                        top: -7,
+                        right: -7,
+                        minWidth: 20,
+                        height: 20,
+                        padding: "0 5px",
                         borderRadius: 999,
                         background: "#ef4444",
                         color: "#ffffff",
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: 900,
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        boxShadow: "0 4px 10px rgba(239, 68, 68, 0.4)",
                         border: "2px solid #ffffff",
                       }}
                     >
                       {sec.notif}
                     </span>
                   )}
-
-                  <div
-                    style={{
-                      width: 44,
-                      height: 44,
-                      borderRadius: 12,
-                      background: active ? "#ffffff" : sec.soft,
-                      border: `1px solid ${sec.border}`,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <ServicioIcono
-                      iconKey={sec.iconKey}
-                      ink={sec.ink}
-                      fillMid={sec.fillMid}
-                      fillSoft={sec.fillSoft}
-                      size={30}
-                    />
-                  </div>
-
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: 15,
-                        fontWeight: 800,
-                        color: active ? sec.ink : "#0f172a",
-                        lineHeight: 1.2,
-                      }}
-                    >
-                      {sec.label}
-                    </div>
-                    <div style={{ fontSize: 12.5, color: "#64748b", fontWeight: 600, marginTop: 2 }}>
-                      {sec.count} {sec.count === 1 ? "solicitud" : "solicitudes"}
-                    </div>
-                  </div>
                 </button>
               );
             })}
           </div>
-        </section>
+        </div>
       )}
 
       {/* SECCIÓN BANCO ORTOPÉDICO EN MIS TURNOS */}
       {usuario && seccionActiva === "BANCO_ORTOPEDICO" && (
         <section
+          key="sec-orto"
+          className="cez-fluid-enter"
           style={{
             background: "#ffffff",
             borderRadius: 22,
@@ -810,6 +913,8 @@ export default function MisTurnosPage() {
 
         return (
         <section
+          key="sec-turnos"
+          className="cez-fluid-enter"
           style={{
             background: "#ffffff",
             borderRadius: 20,
@@ -1723,43 +1828,6 @@ export default function MisTurnosPage() {
                 {turnosRechazados.length}
               </span>
             </button>
-
-            <button
-              type="button"
-              className="chip-btn"
-              onClick={() => setSolapaActiva("PASADOS")}
-              style={{
-                padding: "14px 16px",
-                borderRadius: 14,
-                border:
-                  solapaActiva === "PASADOS"
-                    ? "2px solid #64748b"
-                    : "1px solid #dce8df",
-                background:
-                  solapaActiva === "PASADOS" ? "#f8fafc" : "#ffffff",
-                color: "#184e2c",
-                fontWeight: 800,
-                fontSize: 14,
-                cursor: "pointer",
-                textAlign: "left",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <span>🕓 Viajes anteriores</span>
-              <span
-                style={{
-                  padding: "3px 10px",
-                  borderRadius: 999,
-                  background: "#e2e8f0",
-                  color: "#334155",
-                  fontSize: 13,
-                }}
-              >
-                {turnosPasados.length}
-              </span>
-            </button>
           </div>
 
           {/* Listado de tarjetas según la solapa elegida */}
@@ -1789,8 +1857,6 @@ export default function MisTurnosPage() {
                   "No tenés turnos pendientes de evaluación."}
                 {solapaActiva === "RECHAZADOS" &&
                   "No tenés solicitudes rechazadas recientes."}
-                {solapaActiva === "PASADOS" &&
-                  "No hay turnos anteriores en tu historial."}
               </strong>
               <span style={{ fontSize: 14 }}>
                 {solapaActiva === "RECHAZADOS" ? (
