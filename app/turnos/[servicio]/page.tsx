@@ -7,6 +7,7 @@ import BancoOrtopedicoCliente from "../../../components/banco-ortopedico-cliente
 import SepelioInfo from "../../../components/sepelio-info";
 import EmergenciasInfo from "../../../components/emergencias-info";
 import PrestadorServicioStrip, { type PrestadorItem } from "../../../components/prestador-servicio-strip";
+import SedeUbicacionGaleria from "../../../components/sede-ubicacion-galeria";
 import { obtenerServicioPorSlug } from "../../../lib/servicios";
 
 interface TurnoServicioPageProps {
@@ -126,13 +127,49 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
 
         {(() => {
           if (slug === "banco-ortopedico") {
-            return <BancoOrtopedicoCliente />;
+            return (
+              <>
+                <BancoOrtopedicoCliente />
+                <SedeUbicacionGaleria
+                  tipoSede="Banco Ortopédico"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
           }
           if (slug === "sepelio") {
-            return <SepelioInfo />;
+            return (
+              <>
+                <SepelioInfo />
+                <SedeUbicacionGaleria
+                  tipoSede="Sepelio"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
           }
           if (slug === "emergencias") {
-            return <EmergenciasInfo />;
+            return (
+              <>
+                <EmergenciasInfo />
+                <SedeUbicacionGaleria
+                  tipoSede="Emergencias"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
           }
 
           const infoPrestadorPorSlug: Record<

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verificarAccesoEnBD } from "../../../lib/auth-guard";
-import { esTipoMedicoValido } from "../../../lib/medicos-service";
 import {
+  esTipoSedeValido,
   listarAreasMedicas,
   obtenerAreaMedica,
   guardarAreaMedica,
@@ -14,8 +14,8 @@ export async function GET(req: NextRequest) {
   const tipo = (searchParams.get("tipo") || "").trim();
 
   if (tipo) {
-    if (!esTipoMedicoValido(tipo)) {
-      return NextResponse.json({ error: "Especialidad inválida." }, { status: 400 });
+    if (!esTipoSedeValido(tipo)) {
+      return NextResponse.json({ error: "Sección inválida." }, { status: 400 });
     }
     const area = await obtenerAreaMedica(tipo);
     return NextResponse.json(

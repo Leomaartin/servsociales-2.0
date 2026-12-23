@@ -430,7 +430,13 @@ export default function MisTurnosPage() {
 
   return (
     <main
-      style={{ maxWidth: 1080, margin: "0 auto", padding: "28px 18px 54px" }}
+      className="mt-main"
+      style={{
+        maxWidth: 1020,
+        margin: "0 auto",
+        padding: "28px 18px 54px",
+        fontFamily: "'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif",
+      }}
     >
       <style>{`
         @keyframes cezSpinYellow {
@@ -438,12 +444,12 @@ export default function MisTurnosPage() {
         }
         @keyframes cezRetiroBounce {
           0%, 100% { transform: translateY(0) scale(1); }
-          50% { transform: translateY(-2.5px) scale(1.14); }
+          50% { transform: translateY(-2.5px) scale(1.12); }
         }
         @keyframes cezFluidReveal {
           from {
             opacity: 0;
-            transform: translateY(14px);
+            transform: translateY(12px);
           }
           to {
             opacity: 1;
@@ -451,9 +457,19 @@ export default function MisTurnosPage() {
           }
         }
         .cez-fluid-enter {
-          animation: cezFluidReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+          animation: cezFluidReveal 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .cez-opcion-card {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+          gap: 12px;
+          padding: 26px 20px;
+          border-radius: 18px;
+          background: #ffffff;
+          box-shadow: 0 4px 16px rgba(15, 23, 42, 0.045);
+          cursor: pointer;
           transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1),
                       box-shadow 0.38s cubic-bezier(0.22, 1, 0.36, 1),
                       border-color 0.35s ease,
@@ -461,10 +477,86 @@ export default function MisTurnosPage() {
         }
         .cez-opcion-card:hover {
           transform: translateY(-3px);
-          box-shadow: 0 14px 28px rgba(15, 23, 42, 0.09);
+          box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+        }
+        .mt-selector-grid {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 16px;
+        }
+        .mt-nav-bar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-bottom: 20px;
+          padding: 10px 14px;
+          border-radius: 16px;
+          background: #ffffff;
+          border: 1px solid #e2e8f0;
+          box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+        }
+        .mt-nav-tabs {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
         }
         .cez-nav-tab {
-          transition: all 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+          position: relative;
+          padding: 8px 15px;
+          border-radius: 12px;
+          font-weight: 600;
+          font-size: 13.5px;
+          cursor: pointer;
+          transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+          white-space: nowrap;
+        }
+        .mt-traslados-tabs {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 10px;
+        }
+        @media (max-width: 720px) {
+          .mt-main {
+            padding: 18px 12px 44px !important;
+          }
+          .mt-selector-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+          }
+          .cez-opcion-card {
+            flex-direction: row;
+            text-align: left;
+            align-items: center;
+            padding: 15px 16px;
+            gap: 14px;
+          }
+          .mt-opcion-badge-count {
+            margin-left: auto;
+            flex-shrink: 0;
+          }
+          .mt-nav-bar {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            padding: 10px 12px;
+          }
+          .mt-nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+          }
+          .cez-nav-tab {
+            padding: 9px 6px;
+            font-size: 12px;
+            text-align: center;
+            white-space: normal;
+            line-height: 1.2;
+          }
+          .mt-traslados-tabs {
+            grid-template-columns: 1fr;
+            gap: 8px;
+          }
         }
       `}</style>
 
@@ -472,24 +564,26 @@ export default function MisTurnosPage() {
       {usuario && seccionActiva === null && (
         <section
           className="cez-fluid-enter"
-          style={{ maxWidth: 820, margin: "18px auto 0" }}
+          style={{ maxWidth: 820, margin: "12px auto 0" }}
         >
-          <div style={{ textAlign: "center", marginBottom: 24 }}>
-            <h1 style={{ margin: "0 0 6px", fontSize: 26, fontWeight: 900, color: "#0f172a" }}>
+          <div style={{ textAlign: "center", marginBottom: 22 }}>
+            <h1
+              style={{
+                margin: "0 0 6px",
+                fontSize: "clamp(22px, 4vw, 27px)",
+                fontWeight: 700,
+                color: "#0f172a",
+                letterSpacing: "-0.3px",
+              }}
+            >
               Mis Turnos
             </h1>
-            <p style={{ margin: 0, fontSize: 14.5, color: "#64748b" }}>
-              Elegí una opción para consultar tus solicitudes.
+            <p style={{ margin: 0, fontSize: 14, color: "#64748b", fontWeight: 400 }}>
+              Elegí un apartado para consultar tus solicitudes.
             </p>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))",
-              gap: 16,
-            }}
-          >
+          <div className="mt-selector-grid">
             {seccionesOpciones.map((sec) => (
               <button
                 key={sec.key}
@@ -498,17 +592,7 @@ export default function MisTurnosPage() {
                 onClick={() => seleccionarSeccion(sec.key)}
                 style={{
                   position: "relative",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  textAlign: "center",
-                  gap: 12,
-                  padding: "26px 20px",
-                  borderRadius: 20,
-                  background: "#ffffff",
                   border: `1.5px solid ${sec.border}`,
-                  boxShadow: "0 6px 20px rgba(15, 23, 42, 0.05)",
-                  cursor: "pointer",
                 }}
               >
                 {sec.notif > 0 && (
@@ -516,21 +600,21 @@ export default function MisTurnosPage() {
                     title={`${sec.notif} ${sec.notif === 1 ? "novedad pendiente" : "novedades pendientes"}`}
                     style={{
                       position: "absolute",
-                      top: -9,
-                      right: -9,
-                      minWidth: 26,
-                      height: 26,
-                      padding: "0 7px",
+                      top: -8,
+                      right: -8,
+                      minWidth: 24,
+                      height: 24,
+                      padding: "0 6px",
                       borderRadius: 999,
                       background: "#ef4444",
                       color: "#ffffff",
-                      fontSize: 12.5,
-                      fontWeight: 900,
+                      fontSize: 12,
+                      fontWeight: 700,
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      boxShadow: "0 4px 12px rgba(239, 68, 68, 0.42)",
-                      border: "2.5px solid #ffffff",
+                      boxShadow: "0 4px 10px rgba(239, 68, 68, 0.35)",
+                      border: "2px solid #ffffff",
                     }}
                   >
                     {sec.notif}
@@ -539,14 +623,15 @@ export default function MisTurnosPage() {
 
                 <div
                   style={{
-                    width: 62,
-                    height: 62,
-                    borderRadius: 18,
+                    width: 52,
+                    height: 52,
+                    borderRadius: 15,
                     background: sec.soft,
-                    border: `1.5px solid ${sec.border}`,
+                    border: `1px solid ${sec.border}`,
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
+                    flexShrink: 0,
                   }}
                 >
                   <ServicioIcono
@@ -554,30 +639,31 @@ export default function MisTurnosPage() {
                     ink={sec.ink}
                     fillMid={sec.fillMid}
                     fillSoft={sec.fillSoft}
-                    size={40}
+                    size={34}
                   />
                 </div>
 
-                <div>
-                  <div style={{ fontSize: 17, fontWeight: 900, color: "#0f172a" }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", lineHeight: 1.25 }}>
                     {sec.label}
                   </div>
-                  <div style={{ fontSize: 13, color: "#64748b", marginTop: 4 }}>
+                  <div style={{ fontSize: 12.5, color: "#64748b", marginTop: 3, lineHeight: 1.4 }}>
                     {sec.desc}
                   </div>
                 </div>
 
                 <span
+                  className="mt-opcion-badge-count"
                   style={{
-                    padding: "4px 12px",
+                    padding: "4px 11px",
                     borderRadius: 999,
                     background: sec.soft,
                     color: sec.ink,
                     fontSize: 12,
-                    fontWeight: 800,
+                    fontWeight: 700,
                   }}
                 >
-                  {sec.count} {sec.count === 1 ? "solicitud" : "solicitudes"} →
+                  {sec.count}
                 </span>
               </button>
             ))}
@@ -587,41 +673,22 @@ export default function MisTurnosPage() {
 
       {/* BARRA DE NAVEGACIÓN DE LAS 3 OPCIONES UNA VEZ SELECCIONADA UNA */}
       {usuario && seccionActiva !== null && (
-        <div
-          className="cez-fluid-enter"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 12,
-            marginBottom: 22,
-            padding: "12px 16px",
-            borderRadius: 18,
-            background: "#ffffff",
-            border: "1px solid #e2e8f0",
-            boxShadow: "0 6px 18px rgba(15, 23, 42, 0.04)",
-          }}
-        >
+        <div className="cez-fluid-enter mt-nav-bar">
           <button
             type="button"
             className="cez-nav-tab"
             onClick={() => setSeccionActiva(null)}
             style={{
-              padding: "8px 14px",
-              borderRadius: 999,
-              border: "1px solid #cbd5e1",
+              border: "1px solid #e2e8f0",
               background: "#f8fafc",
-              color: "#1e293b",
-              fontWeight: 800,
-              fontSize: 13,
-              cursor: "pointer",
+              color: "#334155",
+              alignSelf: "flex-start",
             }}
           >
             ← Volver
           </button>
 
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <div className="mt-nav-tabs">
             {seccionesOpciones.map((sec) => {
               const active = seccionActiva === sec.key;
               return (
@@ -631,15 +698,9 @@ export default function MisTurnosPage() {
                   className="cez-nav-tab"
                   onClick={() => seleccionarSeccion(sec.key)}
                   style={{
-                    position: "relative",
-                    padding: "8px 16px",
-                    borderRadius: 999,
-                    border: active ? `1.5px solid ${sec.accent}` : "1px solid #cbd5e1",
+                    border: active ? `1.5px solid ${sec.accent}` : "1px solid #e2e8f0",
                     background: active ? sec.accent : "#f8fafc",
-                    color: active ? "#ffffff" : "#1e293b",
-                    fontWeight: 800,
-                    fontSize: 13.5,
-                    cursor: "pointer",
+                    color: active ? "#ffffff" : "#334155",
                   }}
                 >
                   {sec.label} ({sec.count})
@@ -648,15 +709,15 @@ export default function MisTurnosPage() {
                       style={{
                         position: "absolute",
                         top: -7,
-                        right: -7,
-                        minWidth: 20,
-                        height: 20,
+                        right: -6,
+                        minWidth: 19,
+                        height: 19,
                         padding: "0 5px",
                         borderRadius: 999,
                         background: "#ef4444",
                         color: "#ffffff",
-                        fontSize: 11,
-                        fontWeight: 900,
+                        fontSize: 10.5,
+                        fontWeight: 700,
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center",
@@ -1711,13 +1772,7 @@ export default function MisTurnosPage() {
           )}
 
           {/* Solapas de navegación de Mis Turnos */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-              gap: 12,
-            }}
-          >
+          <div className="mt-traslados-tabs">
             <button
               type="button"
               className="chip-btn"

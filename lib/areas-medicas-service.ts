@@ -1,10 +1,23 @@
 import fs from "fs";
 import path from "path";
 import { leerKvStorePG, escribirKvStorePG, hasDatabaseUrl } from "./pg-aux";
-import { TIPOS_MEDICO, esTipoMedicoValido, type TipoMedico } from "./medicos-service";
+import { TIPOS_MEDICO } from "./medicos-service";
+
+export const TIPOS_SEDE = [
+  ...TIPOS_MEDICO,
+  "Sepelio",
+  "Emergencias",
+  "Banco Ortopédico",
+] as const;
+
+export type TipoSede = (typeof TIPOS_SEDE)[number];
+
+export function esTipoSedeValido(valor: string): valor is TipoSede {
+  return (TIPOS_SEDE as readonly string[]).includes(valor);
+}
 
 export interface AreaMedicaInfo {
-  tipo: TipoMedico;
+  tipo: TipoSede;
   direccion: string;
   mapsUrl: string;
   fotos: string[];
@@ -19,47 +32,112 @@ const globalForAreas = globalThis as unknown as {
   __cezAreasMedicasMem?: Record<string, AreaMedicaInfo>;
 };
 
-const AREAS_MEDICAS_DEFAULT: Record<TipoMedico, Omit<AreaMedicaInfo, "tipo">> = {
+const AREAS_MEDICAS_DEFAULT: Record<TipoSede, Omit<AreaMedicaInfo, "tipo">> = {
   Enfermeria: {
     direccion: "Alem 465, Zárate — Consultorios Cenfer",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Alem+465+Zarate+Buenos+Aires",
-    fotos: ["/sedes/enfermeria.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/enfermeria.jpg",
+      "/sedes/fachada.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/sala-espera.jpg",
+    ],
   },
   Oftalmologia: {
     direccion: "Brown 667, Zárate — Consultorios Socorro SRL",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
-    fotos: ["/sedes/oftalmologia.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/oftalmologia.jpg",
+      "/sedes/consultorio-general.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/fachada.jpg",
+    ],
   },
   Nutricion: {
     direccion: "Brown 667, Zárate — Consultorios Socorro SRL",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
-    fotos: ["/sedes/nutricion.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/nutricion.jpg",
+      "/sedes/consultorio-general.jpg",
+      "/sedes/sala-espera.jpg",
+      "/sedes/fachada.jpg",
+    ],
   },
   "Kinesiología": {
     direccion: "Justa Lima 742, Zárate — Centro de Rehabilitación CEZ",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Justa+Lima+742+Zarate+Buenos+Aires",
-    fotos: ["/sedes/kinesiologia.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/kinesiologia.jpg",
+      "/sedes/sala-espera.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/fachada.jpg",
+    ],
   },
   Psicologia: {
     direccion: "Belgrano 825, Zárate — Consultorios Servicios Sociales",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Belgrano+825+Zarate+Buenos+Aires",
-    fotos: ["/sedes/psicologia.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/psicologia.jpg",
+      "/sedes/sala-espera.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/fachada.jpg",
+    ],
   },
   "Fonoaudiología": {
     direccion: "Rivadavia 530, Zárate — Consultorios Servicios Sociales",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Rivadavia+530+Zarate+Buenos+Aires",
-    fotos: ["/sedes/fonoaudiologia.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/fonoaudiologia.jpg",
+      "/sedes/consultorio-general.jpg",
+      "/sedes/sala-espera.jpg",
+      "/sedes/recepcion.jpg",
+    ],
   },
   "Odontología": {
     direccion: "Bolívar 618, Zárate — Guardia Odontológica CEZ",
     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Bolivar+618+Zarate+Buenos+Aires",
-    fotos: ["/sedes/odontologia.svg", "/sedes/recepcion-cez.svg"],
+    fotos: [
+      "/sedes/odontologia.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/sala-espera.jpg",
+      "/sedes/fachada.jpg",
+    ],
+  },
+  Sepelio: {
+    direccion: "Maipú 158, Zárate — Cochería Fagnani, Guglielmi y Cía.",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Maipu+158+Zarate+Buenos+Aires",
+    fotos: [
+      "/sedes/sepelio.jpg",
+      "/sedes/fachada.jpg",
+      "/sedes/recepcion.jpg",
+      "/sedes/sala-espera.jpg",
+    ],
+  },
+  Emergencias: {
+    direccion: "Av. Gallesio 920, Zárate — Base Operativa UTIM (SEMZAR)",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Avenida+Gallesio+920+Zarate+Buenos+Aires",
+    fotos: [
+      "/sedes/emergencias.jpg",
+      "/sedes/enfermeria.jpg",
+      "/sedes/fachada.jpg",
+      "/sedes/recepcion.jpg",
+    ],
+  },
+  "Banco Ortopédico": {
+    direccion: "Bolívar 712, Zárate — Sede Banco Ortopédico CEZ",
+    mapsUrl: "https://www.google.com/maps/search/?api=1&query=Bolivar+712+Zarate+Buenos+Aires",
+    fotos: [
+      "/banco-ortopedico/silla-ruedas.jpg",
+      "/banco-ortopedico/muletas-andador.jpg",
+      "/banco-ortopedico/bota-baston.jpg",
+      "/sedes/recepcion.jpg",
+    ],
   },
 };
 
 function crearMapaVacio(): Record<string, AreaMedicaInfo> {
   const mapa: Record<string, AreaMedicaInfo> = {};
-  for (const tipo of TIPOS_MEDICO) {
+  for (const tipo of TIPOS_SEDE) {
     const def = AREAS_MEDICAS_DEFAULT[tipo];
     mapa[tipo] = {
       tipo,
@@ -75,7 +153,7 @@ function normalizarMapa(raw: any): Record<string, AreaMedicaInfo> {
   const base = crearMapaVacio();
   if (!raw || typeof raw !== "object") return base;
 
-  for (const tipo of TIPOS_MEDICO) {
+  for (const tipo of TIPOS_SEDE) {
     const item = raw[tipo];
     if (item && typeof item === "object") {
       const direccionGuardada = String(item.direccion || "").trim();
@@ -142,10 +220,10 @@ export async function listarAreasMedicas(): Promise<AreaMedicaInfo[]> {
   }
 
   const finalMap = mapa || leerFallbackDisco();
-  return TIPOS_MEDICO.map((t) => finalMap[t] || { tipo: t, direccion: "", mapsUrl: "", fotos: [] });
+  return TIPOS_SEDE.map((t) => finalMap[t] || { tipo: t, direccion: "", mapsUrl: "", fotos: [] });
 }
 
-export async function obtenerAreaMedica(tipo: TipoMedico): Promise<AreaMedicaInfo> {
+export async function obtenerAreaMedica(tipo: TipoSede): Promise<AreaMedicaInfo> {
   const todas = await listarAreasMedicas();
   return todas.find((a) => a.tipo === tipo) || { tipo, direccion: "", mapsUrl: "", fotos: [] };
 }
@@ -156,8 +234,8 @@ export async function guardarAreaMedica(params: {
   mapsUrl?: string;
   fotos: string[];
 }): Promise<{ ok: boolean; area?: AreaMedicaInfo; areas?: AreaMedicaInfo[]; error?: string }> {
-  if (!esTipoMedicoValido(params.tipo)) {
-    return { ok: false, error: `Especialidad inválida: ${params.tipo}` };
+  if (!esTipoSedeValido(params.tipo)) {
+    return { ok: false, error: `Sección inválida: ${params.tipo}` };
   }
 
   const listaActual = await listarAreasMedicas();
@@ -199,6 +277,6 @@ export async function guardarAreaMedica(params: {
   return {
     ok: true,
     area: areaActualizada,
-    areas: TIPOS_MEDICO.map((t) => mapa[t]),
+    areas: TIPOS_SEDE.map((t) => mapa[t]),
   };
 }

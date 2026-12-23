@@ -20,6 +20,9 @@ const ESPECIALIDADES = [
   { key: "Psicologia", label: "Psicología", accent: "#9B83AE", deep: "#725C85", soft: "#F3EFF7", border: "#CDBDDD" },
   { key: "Fonoaudiología", label: "Fonoaudiología", accent: "#C7986E", deep: "#9C714A", soft: "#F8F2EB", border: "#E2C7AC" },
   { key: "Odontología", label: "Odontología", accent: "#74A4C0", deep: "#4E7C98", soft: "#EDF4F8", border: "#BBD6E7" },
+  { key: "Sepelio", label: "Sepelio", accent: "#7C828D", deep: "#575D67", soft: "#EFF0F2", border: "#D3D6DC" },
+  { key: "Emergencias", label: "Emergencias", accent: "#C47A75", deep: "#9B5550", soft: "#F8EEED", border: "#EAD0CE" },
+  { key: "Banco Ortopédico", label: "Banco Ortopédico", accent: "#7E90AA", deep: "#596A83", soft: "#EEF1F6", border: "#D2DAE6" },
 ] as const;
 
 const MAX_FOTOS = 6;
