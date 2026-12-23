@@ -19,7 +19,7 @@ export default function EmergenciasInfo() {
           {
             num: "1",
             titulo: "Solicitá el móvil por teléfono",
-            desc: "Comunicate con Semzar (Zárate: 3487-430911) o Cospli (Lima).",
+            desc: "Comunicate con Semzar (Zárate: 3487-430911) o Cospli (Lima: 03487-480142 / 3487-620611).",
           },
           {
             num: "2",
@@ -183,6 +183,39 @@ export default function EmergenciasInfo() {
           <p style={{ margin: 0, fontSize: 13.5, color: "#475569", lineHeight: 1.5 }}>
             Prestador de emergencias y urgencias médicas a domicilio (UTIM) para asociados en Lima.
           </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 6 }}>
+            {[
+              { label: "03487 – 480142", href: "tel:+543487480142" },
+              { label: "3487 – 620611", href: "tel:+543487620611" },
+            ].map((tel) => (
+              <a
+                key={tel.href}
+                href={tel.href}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 10,
+                  padding: "11px 16px",
+                  borderRadius: 12,
+                  background: "#b91c1c",
+                  color: "#ffffff",
+                  textDecoration: "none",
+                  fontSize: 15,
+                  fontWeight: 800,
+                  boxShadow: "0 6px 14px rgba(185, 28, 28, 0.25)",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                  <span>{tel.label}</span>
+                </span>
+                <span style={{ fontSize: 12, opacity: 0.9 }}>Llamar</span>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
     </div>
