@@ -1088,7 +1088,6 @@ export default function OftalmologiaTurnos({
                             >
                               {h} hs
                               {menosDe24h && !lleno ? " · <24h" : ""}
-                              {!bloqueado && cupoPorTurno > 1 ? ` · ${libresSlot}/${cupoPorTurno}` : ""}
                             </button>
                           );
                         })}
@@ -1322,7 +1321,6 @@ export default function OftalmologiaTurnos({
                           >
                             {activo ? `✓ ${h} hs` : `${h} hs`}
                             {menosDe24h && !lleno ? " (<24h)" : ""}
-                            {!bloqueado && cupoPorTurno > 1 ? ` · ${libresSlot}/${cupoPorTurno} libres` : ""}
                           </button>
                         );
                       })}
