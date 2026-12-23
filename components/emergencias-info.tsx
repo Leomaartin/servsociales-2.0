@@ -6,6 +6,34 @@ import PasoAPasoDesplegable from "./paso-a-paso-desplegable";
 export default function EmergenciasInfo() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      {/* CÓMO SOLICITAR EL MÓVIL (ARRIBA DE TODO, DEBAJO DEL LOGO Y TÍTULO) */}
+      <PasoAPasoDesplegable
+        tituloBoton="¿Cómo solicitar el móvil de emergencias?"
+        subtitulo="Qué hacer y qué datos indicar al llamar"
+        accent="#c47a75"
+        deep="#9b5550"
+        soft="#f8eeed"
+        border="#ead0ce"
+        marginBottom={0}
+        pasos={[
+          {
+            num: "1",
+            titulo: "Solicitá el móvil por teléfono",
+            desc: "Comunicate con Semzar (Zárate: 3487-430911) o Cospli (Lima).",
+          },
+          {
+            num: "2",
+            titulo: "Respondé al radioperador",
+            desc: "Indicá domicilio exacto, referencias y los síntomas principales del paciente.",
+          },
+          {
+            num: "3",
+            titulo: "Asignación del móvil",
+            desc: "El radioperador determina el código según la complejidad y despacha la unidad correspondiente.",
+          },
+        ]}
+      />
+
       {/* AVISO PRINCIPAL 24 HORAS */}
       <section
         style={{
@@ -157,34 +185,6 @@ export default function EmergenciasInfo() {
           </p>
         </div>
       </div>
-
-      {/* CÓMO SOLICITAR EL MÓVIL (DESPLEGABLE) */}
-      <PasoAPasoDesplegable
-        tituloBoton="¿Cómo solicitar el móvil de emergencias?"
-        subtitulo="Qué hacer y qué datos indicar al llamar"
-        accent="#c47a75"
-        deep="#9b5550"
-        soft="#f8eeed"
-        border="#ead0ce"
-        marginBottom={0}
-        pasos={[
-          {
-            num: "1",
-            titulo: "Solicitá el móvil por teléfono",
-            desc: "Comunicate con Semzar (Zárate: 3487-430911) o Cospli (Lima).",
-          },
-          {
-            num: "2",
-            titulo: "Respondé al radioperador",
-            desc: "Indicá domicilio exacto, referencias y los síntomas principales del paciente.",
-          },
-          {
-            num: "3",
-            titulo: "Asignación del móvil",
-            desc: "El radioperador determina el código según la complejidad y despacha la unidad correspondiente.",
-          },
-        ]}
-      />
     </div>
   );
 }

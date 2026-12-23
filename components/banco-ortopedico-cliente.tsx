@@ -266,7 +266,24 @@ export default function BancoOrtopedicoCliente() {
       : elementos.filter((e) => e.categoria === categoriaActiva);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 26 }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+      {/* PASO A PASO DESPLEGABLE (ARRIBA DE TODO, DEBAJO DEL LOGO Y TÍTULO) */}
+      <PasoAPasoDesplegable
+        tituloBoton="¿Cómo solicitar un elemento ortopédico?"
+        subtitulo="Guía rápida para pedir y devolver un préstamo"
+        accent="#0d9488"
+        deep="#0f766e"
+        soft="#f0fdfa"
+        border="#99f6e4"
+        marginBottom={0}
+        pasos={[
+          { num: "1", titulo: "Elegís el elemento", desc: "Revisás qué hay disponible en la lista y tocás Solicitar." },
+          { num: "2", titulo: "Subís la orden médica", desc: "Cargás foto o PDF y tus datos (o los de un familiar)." },
+          { num: "3", titulo: "Te confirmamos", desc: "Administración revisa y te avisa cuándo pasar a retirar." },
+          { num: "4", titulo: "Retiro y devolución", desc: "Retirás por sede y devolvés el elemento al finalizar el uso." },
+        ]}
+      />
+
       {/* 1. PRESENTACIÓN EDITORIAL CON FOTOGRAFÍA REAL */}
       <div
         style={{
@@ -391,23 +408,6 @@ export default function BancoOrtopedicoCliente() {
           />
         </div>
       </div>
-
-      {/* 2. PASO A PASO DESPLEGABLE */}
-      <PasoAPasoDesplegable
-        tituloBoton="¿Cómo solicitar un elemento ortopédico?"
-        subtitulo="Guía rápida para pedir y devolver un préstamo"
-        accent="#0d9488"
-        deep="#0f766e"
-        soft="#f0fdfa"
-        border="#99f6e4"
-        marginBottom={0}
-        pasos={[
-          { num: "1", titulo: "Elegís el elemento", desc: "Revisás qué hay disponible en la lista y tocás Solicitar." },
-          { num: "2", titulo: "Subís la orden médica", desc: "Cargás foto o PDF y tus datos (o los de un familiar)." },
-          { num: "3", titulo: "Te confirmamos", desc: "Administración revisa y te avisa cuándo pasar a retirar." },
-          { num: "4", titulo: "Retiro y devolución", desc: "Retirás por sede y devolvés el elemento al finalizar el uso." },
-        ]}
-      />
 
       {/* 3. LISTADO EDITORIAL ILUSTRADO DE ELEMENTOS (NO ESTILO CARDS DE TIENDA) */}
       <section
