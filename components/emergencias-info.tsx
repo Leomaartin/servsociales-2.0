@@ -139,12 +139,12 @@ export default function EmergenciasInfo() {
               gap: 10,
               padding: "11px 16px",
               borderRadius: 12,
-              background: "#b91c1c",
+              background: "linear-gradient(135deg, #c47a75 0%, #9b5550 100%)",
               color: "#ffffff",
               textDecoration: "none",
               fontSize: 15,
               fontWeight: 800,
-              boxShadow: "0 6px 14px rgba(185, 28, 28, 0.25)",
+              boxShadow: "0 6px 14px rgba(155, 85, 80, 0.28)",
             }}
           >
             <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -153,7 +153,17 @@ export default function EmergenciasInfo() {
               </svg>
               <span>3487 – 430911</span>
             </span>
-            <span style={{ fontSize: 12, opacity: 0.9 }}>Llamar</span>
+            <span
+              style={{
+                fontSize: 12,
+                fontWeight: 800,
+                padding: "4px 10px",
+                borderRadius: 999,
+                background: "rgba(255, 255, 255, 0.2)",
+              }}
+            >
+              Contactar
+            </span>
           </a>
         </div>
 
@@ -198,12 +208,12 @@ export default function EmergenciasInfo() {
                   gap: 10,
                   padding: "11px 16px",
                   borderRadius: 12,
-                  background: "#b91c1c",
+                  background: "linear-gradient(135deg, #c47a75 0%, #9b5550 100%)",
                   color: "#ffffff",
                   textDecoration: "none",
                   fontSize: 15,
                   fontWeight: 800,
-                  boxShadow: "0 6px 14px rgba(185, 28, 28, 0.25)",
+                  boxShadow: "0 6px 14px rgba(155, 85, 80, 0.28)",
                 }}
               >
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
@@ -212,7 +222,17 @@ export default function EmergenciasInfo() {
                   </svg>
                   <span>{tel.label}</span>
                 </span>
-                <span style={{ fontSize: 12, opacity: 0.9 }}>Llamar</span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255, 255, 255, 0.2)",
+                  }}
+                >
+                  Contactar
+                </span>
               </a>
             ))}
           </div>

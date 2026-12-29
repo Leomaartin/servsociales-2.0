@@ -197,12 +197,12 @@ export default function SepelioInfo() {
                   gap: 10,
                   padding: "12px 16px",
                   borderRadius: 12,
-                  background: "#1e293b",
+                  background: "linear-gradient(135deg, #7c828d 0%, #575d67 100%)",
                   color: "#ffffff",
                   textDecoration: "none",
                   fontSize: 15,
                   fontWeight: 800,
-                  boxShadow: "0 6px 14px rgba(15, 23, 42, 0.14)",
+                  boxShadow: "0 6px 14px rgba(87, 93, 103, 0.24)",
                 }}
               >
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 9 }}>
@@ -211,7 +211,17 @@ export default function SepelioInfo() {
                   </svg>
                   <span>{t.label}</span>
                 </span>
-                <span style={{ fontSize: 12, opacity: 0.8 }}>Llamar</span>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "rgba(255, 255, 255, 0.2)",
+                  }}
+                >
+                  Contactar
+                </span>
               </a>
             ))}
           </div>

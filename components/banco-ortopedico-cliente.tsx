@@ -277,7 +277,7 @@ export default function BancoOrtopedicoCliente() {
         border="#99f6e4"
         marginBottom={0}
         pasos={[
-          { num: "1", titulo: "Elegís el elemento", desc: "Revisás qué hay disponible en la lista y tocás Solicitar." },
+          { num: "1", titulo: "Elegís el elemento", desc: "Seleccionás el elemento que necesitás de la lista y tocás Solicitar." },
           { num: "2", titulo: "Subís la orden médica", desc: "Cargás foto o PDF y tus datos (o los de un familiar)." },
           { num: "3", titulo: "Te confirmamos", desc: "Administración revisa y te avisa cuándo pasar a retirar." },
           { num: "4", titulo: "Retiro y devolución", desc: "Retirás por sede y devolvés el elemento al finalizar el uso." },
@@ -431,7 +431,7 @@ export default function BancoOrtopedicoCliente() {
               Elementos disponibles en el Banco Ortopédico
             </h3>
             <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#64748b" }}>
-              Consultá el stock actualizado en tiempo real y hacé clic en <strong>Solicitar</strong> para iniciar el trámite.
+              Elegí el elemento que necesitás y hacé clic en <strong>Solicitar</strong> para iniciar el trámite.
             </p>
           </div>
 
@@ -470,9 +470,9 @@ export default function BancoOrtopedicoCliente() {
           </div>
         </div>
 
-        {/* Filas limpias con imagen, descripción, disponibilidad y botón discreto */}
+        {/* Filas limpias con imagen, descripción y botón discreto */}
         {cargando ? (
-          <LoaderEspera texto="Consultando stock del Banco Ortopédico..." compacto />
+          <LoaderEspera texto="Cargando elementos del Banco Ortopédico..." compacto />
         ) : elementosFiltrados.length === 0 ? (
           <div style={{ padding: 32, textAlign: "center", color: "#64748b", fontSize: 14 }}>
             No hay elementos cargados en esta categoría.
@@ -480,8 +480,6 @@ export default function BancoOrtopedicoCliente() {
         ) : (
           <div>
             {elementosFiltrados.map((el, idx) => {
-              const disp = el.disponibles ?? el.stockTotal;
-              const hayStock = disp > 0;
               const sel = elementoSeleccionado?.id === el.id;
               const imgSrc = obtenerImagenElemento(el.nombre, el.categoria);
 
@@ -558,32 +556,6 @@ export default function BancoOrtopedicoCliente() {
                       marginLeft: "auto",
                     }}
                   >
-                    <div
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 7,
-                        fontSize: 13,
-                        fontWeight: 700,
-                        color: hayStock ? "#0f766e" : "#b45309",
-                        minWidth: 130,
-                      }}
-                    >
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: "50%",
-                          background: hayStock ? "#14b8a6" : "#f59e0b",
-                        }}
-                      />
-                      <span>
-                        {hayStock
-                          ? `${disp} ${disp === 1 ? "disponible" : "disponibles"}`
-                          : "Lista de espera"}
-                      </span>
-                    </div>
-
                     <button
                       type="button"
                       onClick={() => seleccionarElemento(el)}
@@ -652,11 +624,6 @@ export default function BancoOrtopedicoCliente() {
                 <h3 style={{ margin: "2px 0 0", fontSize: 19, fontWeight: 900, color: "#0f172a" }}>
                   {elementoSeleccionado.nombre}
                 </h3>
-                {(elementoSeleccionado.disponibles ?? 0) <= 0 && (
-                  <p style={{ margin: "3px 0 0", fontSize: 12.5, color: "#b45309", fontWeight: 700 }}>
-                    Actualmente sin stock inmediato: tu pedido quedará registrado en lista de espera.
-                  </p>
-                )}
               </div>
             </div>
             <button

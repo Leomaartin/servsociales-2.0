@@ -103,6 +103,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "oftalmologia",
     href: "/turnos/oftalmologia",
     imagen: "/servicios/oftalmologia.jpg",
+    accionLabel: "Ver guardia",
     info: "Bajo la modalidad de Guardia, este servicio es exclusivo para casos de urgencias oftalmológicas.",
   },
   {
@@ -129,7 +130,7 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
   },
   {
     slug: "emergencias",
-    nombre: "Emergencias y urgencias médicas",
+    nombre: "Emergencias médicas",
     subtitulo: "Urgencia y atención inmediata",
     color: "#C47A75",
     colorDeep: "#9B5550",
@@ -275,7 +276,8 @@ export const SERVICIOS_SOCIALES: ServicioSocialItem[] = [
     iconKey: "guardia-odontologica",
     href: "/turnos/guardia-odontologica",
     imagen: "/servicios/guardia-odontologica.jpg",
-    info: "Es un servicio exclusivo para casos de urgencias odontológicas , se presenta durante los fines de semana. Consulte el profesional responsable en la sede de la CEZ al Tel. 422002 o en el Centro de Atención Telefónica 24 hs.",
+    accionLabel: "Ver guardia",
+    info: "Es un servicio exclusivo para casos de urgencias odontológicas, se presta durante los fines de semana. Consulte el profesional responsable en la sede de la CEZ al Tel. 422002 o en el Centro de Atención Telefónica 24 hs (Tel. 428900 — 0800-888-4222 — WhatsApp 3487-282525).",
   },
 ];
 

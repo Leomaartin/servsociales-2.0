@@ -6,6 +6,7 @@ import OftalmologiaTurnos from "../../../components/oftalmologia-turnos";
 import BancoOrtopedicoCliente from "../../../components/banco-ortopedico-cliente";
 import SepelioInfo from "../../../components/sepelio-info";
 import EmergenciasInfo from "../../../components/emergencias-info";
+import ServicioContactoDirecto from "../../../components/servicio-contacto-directo";
 import PrestadorServicioStrip, { type PrestadorItem } from "../../../components/prestador-servicio-strip";
 import SedeUbicacionGaleria from "../../../components/sede-ubicacion-galeria";
 import PasoAPasoDesplegable from "../../../components/paso-a-paso-desplegable";
@@ -163,6 +164,194 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 <EmergenciasInfo />
                 <SedeUbicacionGaleria
                   tipoSede="Emergencias"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
+          }
+          if (slug === "oftalmologia") {
+            return (
+              <>
+                <ServicioContactoDirecto
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                  etiquetaSuperior="Modalidad de Guardia · Atención directa"
+                  tituloBloque="Urgencias oftalmológicas"
+                  descripcion="Bajo la modalidad de Guardia, este servicio es exclusivo para casos de urgencias oftalmológicas. La atención se coordina directamente con el prestador."
+                  pasosTitulo="¿Cómo utilizar la guardia oftalmológica?"
+                  pasosSubtitulo="Pasos simples ante una urgencia oftalmológica"
+                  pasos={[
+                    {
+                      num: "1",
+                      titulo: "Comunicate con el prestador",
+                      desc: "Llamá directamente a Socorro SRL para consultar por la guardia oftalmológica.",
+                    },
+                    {
+                      num: "2",
+                      titulo: "Presentá tus datos",
+                      desc: "Tené a mano tu DNI y número de asociado de Servicios Sociales de la CEZ.",
+                    },
+                    {
+                      num: "3",
+                      titulo: "Atención en consultorio",
+                      desc: "Acercate a Brown 667, Zárate, según las indicaciones del prestador.",
+                    },
+                  ]}
+                  prestadores={[
+                    {
+                      etiqueta: "Prestador",
+                      nombre: "Socorro SRL",
+                      descripcion: "Atención exclusiva para urgencias oftalmológicas bajo modalidad de guardia.",
+                      direccion: "Brown 667, Zárate",
+                      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
+                      canales: [
+                        { label: "03487 – 430480", href: "tel:+543487430480" },
+                        { label: "03487 – 446666", href: "tel:+543487446666" },
+                      ],
+                    },
+                  ]}
+                />
+                <SedeUbicacionGaleria
+                  tipoSede="Oftalmologia"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
+          }
+          if (slug === "guardia-odontologica") {
+            return (
+              <>
+                <ServicioContactoDirecto
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                  etiquetaSuperior="Guardia de fines de semana"
+                  tituloBloque="Urgencias odontológicas"
+                  descripcion="Es un servicio exclusivo para casos de urgencias odontológicas y se presta durante los fines de semana. Consultá el profesional responsable a través de los canales de la CEZ."
+                  pasosTitulo="¿Cómo consultar la guardia odontológica?"
+                  pasosSubtitulo="Qué hacer ante una urgencia odontológica de fin de semana"
+                  pasos={[
+                    {
+                      num: "1",
+                      titulo: "Consultá el profesional de guardia",
+                      desc: "Comunicate con la sede de la CEZ o el Centro de Atención Telefónica 24 hs.",
+                    },
+                    {
+                      num: "2",
+                      titulo: "Confirmá horario y consultorio",
+                      desc: "Te informarán qué odontólogo está de turno durante el fin de semana.",
+                    },
+                    {
+                      num: "3",
+                      titulo: "Presentá tus datos",
+                      desc: "Llevá tu DNI y número de asociado de la Cooperativa (CEZ).",
+                    },
+                  ]}
+                  prestadores={[
+                    {
+                      etiqueta: "Sede CEZ",
+                      nombre: "Sede de la CEZ",
+                      descripcion: "Consultá el profesional responsable de guardia en la sede de Servicios Sociales.",
+                      canales: [
+                        { label: "03487 – 422002", href: "tel:+543487422002" },
+                      ],
+                    },
+                    {
+                      etiqueta: "Atención continua",
+                      nombre: "Centro de Atención Telefónica 24 hs",
+                      descripcion: "Líneas telefónicas y WhatsApp disponibles para consultar la guardia vigente.",
+                      canales: [
+                        { label: "03487 – 428900", href: "tel:+543487428900" },
+                        { label: "0800-888-4222", href: "tel:08008884222", sublabel: "Línea gratuita" },
+                        {
+                          label: "3487 – 282525",
+                          href: "https://wa.me/5493487282525",
+                          tipo: "whatsapp",
+                          sublabel: "WhatsApp",
+                        },
+                      ],
+                    },
+                  ]}
+                />
+                <SedeUbicacionGaleria
+                  tipoSede="Odontología"
+                  tituloServicio={servicio.nombre}
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                />
+              </>
+            );
+          }
+          if (slug === "enfermeria") {
+            return (
+              <>
+                <ServicioContactoDirecto
+                  accent={servicio.color}
+                  deep={servicio.colorDeep}
+                  soft={servicio.bgLight}
+                  border={servicio.borderLight}
+                  etiquetaSuperior="Consultorio y domicilio · 08:00 a 22:00 hs"
+                  tituloBloque="Unidades asistenciales de enfermería"
+                  descripcion="Servicio de 08:00 a 22:00 horas que se presta a través de unidades asistenciales al servicio de Cooperativa, en consultorio y a domicilio."
+                  nota="Importante: Las órdenes médicas para las prácticas que cubren las enfermerías deben autorizarse previamente en Servicios Sociales de la Cooperativa de Electricidad de Zárate."
+                  pasosTitulo="¿Cómo utilizar el servicio de enfermería?"
+                  pasosSubtitulo="Pasos para atenderte en consultorio o a domicilio"
+                  pasos={[
+                    {
+                      num: "1",
+                      titulo: "Autorizá la orden médica",
+                      desc: "Presentá previamente la orden médica en Servicios Sociales de la CEZ para su autorización.",
+                    },
+                    {
+                      num: "2",
+                      titulo: "Contactá al prestador",
+                      desc: "Comunicate con Cenfer (Zárate) o Servicios Sociales Lima de 08:00 a 22:00 hs.",
+                    },
+                    {
+                      num: "3",
+                      titulo: "Atención en consultorio o domicilio",
+                      desc: "Coordiná la práctica indicada con tu orden autorizada y DNI.",
+                    },
+                  ]}
+                  prestadores={[
+                    {
+                      etiqueta: "Prestador · Zárate",
+                      nombre: "Cenfer",
+                      descripcion: "Atención de enfermería en consultorio y a domicilio para asociados en Zárate.",
+                      direccion: "Alem 465, Zárate",
+                      mapsUrl: "https://www.google.com/maps/search/?api=1&query=Alem+465+Zarate+Buenos+Aires",
+                      canales: [
+                        { label: "3487 – 586817", href: "tel:+543487586817" },
+                        { label: "3487 – 423715", href: "tel:+543487423715" },
+                      ],
+                    },
+                    {
+                      etiqueta: "Prestador · Lima",
+                      nombre: "Servicios Sociales Lima",
+                      descripcion: "Atención de enfermería en consultorio y a domicilio para asociados en Lima.",
+                      direccion: "Lima, Partido de Zárate",
+                      canales: [
+                        { label: "03487 – 482314", href: "tel:+543487482314" },
+                        { label: "03487 – 480142", href: "tel:+543487480142" },
+                      ],
+                    },
+                  ]}
+                />
+                <SedeUbicacionGaleria
+                  tipoSede="Enfermeria"
                   tituloServicio={servicio.nombre}
                   accent={servicio.color}
                   deep={servicio.colorDeep}

@@ -52,7 +52,7 @@ export default function HomePage() {
             lineHeight: 1.15,
           }}
         >
-          ¿Para qué servicio necesitás sacar turno?
+          ¿Qué servicio necesitás?
         </h1>
 
         {/* BUSCADOR RÁPIDO DE SERVICIOS */}
@@ -168,7 +168,7 @@ export default function HomePage() {
                       </div>
 
                       <div className="servicio-front-footer">
-                        <span>Sacar turno</span>
+                        <span>{servicio.accionLabel || "Sacar turno"}</span>
                         <span aria-hidden="true">→</span>
                       </div>
                     </div>
