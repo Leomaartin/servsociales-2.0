@@ -45,8 +45,6 @@ export default function SepelioInfo({
         ]}
       />
 
-      {galeriaMapaSlot}
-
       {/* BLOQUE PRINCIPAL: CONTACTO DIRECTO CON EL PRESTADOR */}
       <section
         style={{
@@ -306,6 +304,8 @@ export default function SepelioInfo({
           </div>
         </section>
       </div>
+
+      {galeriaMapaSlot}
     </div>
   );
 }

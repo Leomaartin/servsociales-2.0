@@ -63,8 +63,6 @@ export default function ServicioContactoDirecto({
         pasos={pasos}
       />
 
-      {galeriaMapaSlot}
-
       {/* BLOQUE PRINCIPAL DE INFORMACIÓN DEL SERVICIO */}
       <section
         style={{
@@ -394,6 +392,8 @@ export default function ServicioContactoDirecto({
           </section>
         ))}
       </div>
+
+      {galeriaMapaSlot}
     </div>
   );
 }

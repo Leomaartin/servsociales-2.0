@@ -38,8 +38,6 @@ export default function EmergenciasInfo({
         ]}
       />
 
-      {galeriaMapaSlot}
-
       {/* AVISO PRINCIPAL 24 HORAS */}
       <section
         style={{
@@ -244,6 +242,8 @@ export default function EmergenciasInfo({
           </div>
         </div>
       </div>
+
+      {galeriaMapaSlot}
     </div>
   );
 }
