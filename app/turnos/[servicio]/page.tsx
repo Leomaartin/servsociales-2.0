@@ -184,9 +184,9 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 deep={servicio.colorDeep}
                 soft={servicio.bgLight}
                 border={servicio.borderLight}
-                etiquetaSuperior="Modalidad de Guardia · Atención directa"
-                tituloBloque="Urgencias oftalmológicas"
-                descripcion="Bajo la modalidad de Guardia, este servicio es exclusivo para casos de urgencias oftalmológicas. La atención se coordina directamente con el prestador."
+                etiquetaSuperior="Trámite directo con el prestador · Modalidad Guardia"
+                tituloBloque="Socorro SRL"
+                descripcion="Bajo la modalidad de Guardia, este servicio es exclusivo para casos de urgencias oftalmológicas. Ante una urgencia, comunicate directamente con el prestador sin turno previo online."
                 pasosTitulo="¿Cómo utilizar la guardia oftalmológica?"
                 pasosSubtitulo="Pasos simples ante una urgencia oftalmológica"
                 pasos={[
@@ -206,6 +206,17 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                     desc: "Acercate a Brown 667, Zárate, según las indicaciones del prestador.",
                   },
                 ]}
+                incluyeTitulo="Qué incluye la guardia"
+                incluyeItems={[
+                  "Atención oftalmológica exclusiva para casos de urgencia.",
+                  "Prestación directa a través de Socorro SRL en Zárate.",
+                  "No requiere reserva previa de turno online.",
+                  "Cobertura para asociados adheridos a Servicios Sociales CEZ.",
+                ]}
+                condicionesTitulo="Condiciones y documentación orientativa"
+                condicionesTexto="Este servicio se brinda únicamente bajo modalidad de guardia para urgencias oftalmológicas, en el marco del Reglamento de Servicios Sociales."
+                tipTitulo="Al comunicarte o concurrir, tené a mano:"
+                tipTexto="DNI del paciente y N° de usuario / socio de la Cooperativa de Electricidad de Zárate (CEZ)."
                 galeriaMapaSlot={
                   <SedeUbicacionGaleria
                     tipoSede="Oftalmologia"
@@ -221,7 +232,6 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                   {
                     etiqueta: "Prestador",
                     nombre: "Socorro SRL",
-                    descripcion: "Atención exclusiva para urgencias oftalmológicas bajo modalidad de guardia.",
                     direccion: "Brown 667, Zárate",
                     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Brown+667+Zarate+Buenos+Aires",
                     canales: [
@@ -240,9 +250,9 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 deep={servicio.colorDeep}
                 soft={servicio.bgLight}
                 border={servicio.borderLight}
-                etiquetaSuperior="Guardia de fines de semana"
-                tituloBloque="Urgencias odontológicas"
-                descripcion="Es un servicio exclusivo para casos de urgencias odontológicas y se presta durante los fines de semana. Consultá el profesional responsable a través de los canales de la CEZ."
+                etiquetaSuperior="Consulta directa · Fines de semana"
+                tituloBloque="Guardia odontológica de urgencias"
+                descripcion="Es un servicio exclusivo para casos de urgencias odontológicas y se presta durante los fines de semana. Consultá el profesional responsable en la sede de la CEZ o en el Centro de Atención Telefónica 24 hs."
                 pasosTitulo="¿Cómo consultar la guardia odontológica?"
                 pasosSubtitulo="Qué hacer ante una urgencia odontológica de fin de semana"
                 pasos={[
@@ -262,6 +272,17 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                     desc: "Llevá tu DNI y número de asociado de la Cooperativa (CEZ).",
                   },
                 ]}
+                incluyeTitulo="Qué incluye el servicio"
+                incluyeItems={[
+                  "Atención odontológica exclusiva para casos de urgencia.",
+                  "Cobertura disponible durante los fines de semana.",
+                  "Información inmediata del profesional de guardia por teléfono o WhatsApp.",
+                  "No requiere reserva previa de turno online.",
+                ]}
+                condicionesTitulo="Condiciones y documentación orientativa"
+                condicionesTexto="El profesional responsable de la guardia se consulta previamente en la sede de la CEZ o a través del Centro de Atención Telefónica las 24 horas."
+                tipTitulo="Al comunicarte o concurrir, tené a mano:"
+                tipTexto="DNI del paciente y N° de usuario / socio de la Cooperativa de Electricidad de Zárate (CEZ)."
                 galeriaMapaSlot={
                   <SedeUbicacionGaleria
                     tipoSede="Odontología"
@@ -277,7 +298,6 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                   {
                     etiqueta: "Sede CEZ",
                     nombre: "Sede de la CEZ",
-                    descripcion: "Consultá el profesional responsable de guardia en la sede de Servicios Sociales.",
                     canales: [
                       { label: "03487 – 422002", href: "tel:+543487422002" },
                     ],
@@ -285,7 +305,6 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                   {
                     etiqueta: "Atención continua",
                     nombre: "Centro de Atención Telefónica 24 hs",
-                    descripcion: "Líneas telefónicas y WhatsApp disponibles para consultar la guardia vigente.",
                     canales: [
                       { label: "03487 – 428900", href: "tel:+543487428900" },
                       { label: "0800-888-4222", href: "tel:08008884222", sublabel: "Línea gratuita" },
@@ -310,7 +329,7 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 border={servicio.borderLight}
                 etiquetaSuperior="Consultorio y domicilio · 08:00 a 22:00 hs"
                 tituloBloque="Unidades asistenciales de enfermería"
-                descripcion="Servicio de 08:00 a 22:00 horas que se presta a través de unidades asistenciales al servicio de Cooperativa, en consultorio y a domicilio."
+                descripcion="Servicio de 08:00 a 22:00 horas que se presta a través de unidades asistenciales al servicio de la Cooperativa, en consultorio y a domicilio."
                 nota="Importante: Las órdenes médicas para las prácticas que cubren las enfermerías deben autorizarse previamente en Servicios Sociales de la Cooperativa de Electricidad de Zárate."
                 pasosTitulo="¿Cómo utilizar el servicio de enfermería?"
                 pasosSubtitulo="Pasos para atenderte en consultorio o a domicilio"
@@ -331,6 +350,17 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                     desc: "Coordiná la práctica indicada con tu orden autorizada y DNI.",
                   },
                 ]}
+                incluyeTitulo="Qué incluye el servicio"
+                incluyeItems={[
+                  "Atención todos los días en horario de 08:00 a 22:00 horas.",
+                  "Modalidad en consultorio y a domicilio.",
+                  "Cobertura en Zárate (Cenfer) y en Lima (Servicios Sociales Lima).",
+                  "No requiere sacar turno online previo.",
+                ]}
+                condicionesTitulo="Autorización y documentación"
+                condicionesTexto="Las órdenes médicas para las prácticas cubiertas por las enfermerías deben autorizarse previamente en Servicios Sociales de la Cooperativa de Electricidad de Zárate."
+                tipTitulo="Al comunicarte con el prestador, tené a mano:"
+                tipTexto="Orden médica autorizada por Servicios Sociales CEZ, DNI del paciente y N° de socio."
                 galeriaMapaSlot={
                   <SedeUbicacionGaleria
                     tipoSede="Enfermeria"
@@ -345,8 +375,7 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                 prestadores={[
                   {
                     etiqueta: "Prestador · Zárate",
-                    nombre: "Cenfer",
-                    descripcion: "Atención de enfermería en consultorio y a domicilio para asociados en Zárate.",
+                    nombre: "Cenfer (Zárate)",
                     direccion: "Alem 465, Zárate",
                     mapsUrl: "https://www.google.com/maps/search/?api=1&query=Alem+465+Zarate+Buenos+Aires",
                     canales: [
@@ -357,8 +386,6 @@ export default async function TurnoServicioPage({ params }: TurnoServicioPagePro
                   {
                     etiqueta: "Prestador · Lima",
                     nombre: "Servicios Sociales Lima",
-                    descripcion: "Atención de enfermería en consultorio y a domicilio para asociados en Lima.",
-                    direccion: "Lima, Partido de Zárate",
                     canales: [
                       { label: "03487 – 482314", href: "tel:+543487482314" },
                       { label: "03487 – 480142", href: "tel:+543487480142" },
