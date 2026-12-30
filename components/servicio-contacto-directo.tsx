@@ -32,6 +32,7 @@ interface ServicioContactoDirectoProps {
   pasosSubtitulo: string;
   pasos: Array<{ num: string; titulo: string; desc: string }>;
   prestadores: PrestadorContactoDirecto[];
+  galeriaMapaSlot?: React.ReactNode;
 }
 
 export default function ServicioContactoDirecto({
@@ -47,6 +48,7 @@ export default function ServicioContactoDirecto({
   pasosSubtitulo,
   pasos,
   prestadores,
+  galeriaMapaSlot,
 }: ServicioContactoDirectoProps) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
@@ -60,6 +62,8 @@ export default function ServicioContactoDirecto({
         marginBottom={0}
         pasos={pasos}
       />
+
+      {galeriaMapaSlot}
 
       {/* BLOQUE PRINCIPAL DE INFORMACIÓN DEL SERVICIO */}
       <section

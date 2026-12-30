@@ -11,7 +11,11 @@ const TELEFONOS = [
 const MAPS_URL =
   "https://www.google.com/maps/search/?api=1&query=Cocheria+Fagnani+Guglielmi+Maipu+158+Zarate+Buenos+Aires";
 
-export default function SepelioInfo() {
+export default function SepelioInfo({
+  galeriaMapaSlot,
+}: {
+  galeriaMapaSlot?: React.ReactNode;
+}) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
       <PasoAPasoDesplegable
@@ -40,6 +44,8 @@ export default function SepelioInfo() {
           },
         ]}
       />
+
+      {galeriaMapaSlot}
 
       {/* BLOQUE PRINCIPAL: CONTACTO DIRECTO CON EL PRESTADOR */}
       <section

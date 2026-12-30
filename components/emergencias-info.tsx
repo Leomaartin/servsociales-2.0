@@ -3,7 +3,11 @@
 import React from "react";
 import PasoAPasoDesplegable from "./paso-a-paso-desplegable";
 
-export default function EmergenciasInfo() {
+export default function EmergenciasInfo({
+  galeriaMapaSlot,
+}: {
+  galeriaMapaSlot?: React.ReactNode;
+}) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* CÓMO SOLICITAR EL MÓVIL (ARRIBA DE TODO, DEBAJO DEL LOGO Y TÍTULO) */}
@@ -33,6 +37,8 @@ export default function EmergenciasInfo() {
           },
         ]}
       />
+
+      {galeriaMapaSlot}
 
       {/* AVISO PRINCIPAL 24 HORAS */}
       <section
